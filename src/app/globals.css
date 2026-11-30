@@ -2348,3 +2348,55 @@ body:has(.product-custom-footer) .site-footer { display:none; }
 .order-actions button { padding:8px 12px; border:1px solid #93c5fd; border-radius:8px; color:#174b80; background:#eff6ff; font-size:12px; font-weight:700; }
 .order-actions .order-delete { color:#b91c1c; border-color:#fecaca; background:#fff1f2; }
 .order-actions button:disabled { opacity:.5; cursor:wait; }
+
+/* Combo selectors: subtle idle glow and a single selection accent. */
+:is(.product-offers, .checkout-offers) label {
+  --combo-glow: #28b9ff;
+  position: relative;
+}
+.product-offers label.pair-offer.selected { --combo-glow: #ff813f; }
+:is(.product-offers, .checkout-offers) label::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  pointer-events: none;
+  border: 1px solid var(--combo-glow);
+  box-shadow: 0 0 12px 1px var(--combo-glow);
+  opacity: 0;
+}
+:is(.product-offers, .checkout-offers) label:not(.selected):not(:has(input:disabled))::after {
+  animation: combo-idle-glow 7s ease-in-out infinite;
+}
+:is(.product-offers, .checkout-offers) label:nth-of-type(2)::after { animation-delay: 1.4s; }
+:is(.product-offers, .checkout-offers) label:nth-of-type(3)::after { animation-delay: 2.8s; }
+:is(.product-offers, .checkout-offers) label.selected:not(:has(input:disabled)) {
+  animation: combo-select-pop 380ms ease-out both;
+}
+:is(.product-offers, .checkout-offers) label.selected:not(:has(input:disabled))::after {
+  opacity: .55;
+  animation: combo-select-flash 650ms ease-out both;
+}
+:is(.product-offers, .checkout-offers) label:has(input:focus-visible) {
+  outline: 2px solid var(--combo-glow);
+  outline-offset: 4px;
+}
+@keyframes combo-idle-glow {
+  0%, 60%, 100% { opacity: .04; }
+  78% { opacity: .25; }
+}
+@keyframes combo-select-pop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.008); }
+  100% { transform: scale(1); }
+}
+@keyframes combo-select-flash {
+  0% { opacity: .15; }
+  35% { opacity: .85; }
+  100% { opacity: .55; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.product-offers, .checkout-offers) label,
+  :is(.product-offers, .checkout-offers) label::after { animation: none !important; }
+  :is(.product-offers, .checkout-offers) label { transform: none; }
+}
