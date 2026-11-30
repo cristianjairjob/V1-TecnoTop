@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { money } from "@/lib/catalog-format";
 import { AdminOrderDetail } from "./admin-order-detail";
+import { AdminDropiTracking } from "./admin-dropi-tracking";
 import { useRouter } from "next/navigation";
 import { commercialStatuses } from "@/lib/order-management";
 export type Order = { id: string; number: string; createdAt: string; status: string; customer: { name: string; phone: string; email: string }; address: { state: string; city: string; address: string; complement?: string; buyer?: { firstName: string; lastName: string }; delivery?: { additionalNotes?: string; requestedDate?: string; establishment?: string; reference?: string } }; items: { id: string; name: string; quantity: number; unitPrice: string; snapshot: { variant?: string; colors?: string[]; offer?: string } }[]; subtotal: string; discount: string; shipping: string; total: string; pricingSnapshot?: { isTest?: boolean; baseSubtotal: number; savings: number }; promotionCode: string | null; paymentMethod: string; events: { id: string; status: string; detail: string; createdAt: string }[] };
@@ -59,6 +60,7 @@ export function AdminOrders({ orderId }: { orderId?: string }) {
       </tr>)}</tbody></table></div>
       {!loading && !orders.length && <p>No hay pedidos con estos filtros.</p>}
       <div className="pagination"><button disabled={!page} onClick={() => setPage(page - 1)}>Anterior</button><span>Página {page + 1}</span><button disabled={orders.length < 30} onClick={() => setPage(page + 1)}>Siguiente</button></div>
+      <AdminDropiTracking />
     </> : order ? <>
       <AdminOrderDetail order={order} disabled={busy || Boolean(actionId) || loading} onAction={act} />
       <form className="panel" key={order.status + revision} onSubmit={async e => {

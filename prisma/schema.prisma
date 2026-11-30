@@ -327,3 +327,58 @@ model MetaEvent {
   sentAt DateTime?
   lockedUntil DateTime?
 }
+
+model DropiTracking {
+  id Int @id @default(autoincrement())
+  dropiOrderId String @unique @map("dropi_order_id") @db.VarChar(100)
+  customerName String @map("customer_name") @db.VarChar(255)
+  customerPhone String @map("customer_phone") @db.VarChar(80)
+  city String @db.VarChar(255)
+  state String @db.VarChar(255)
+  shippingCompany String @map("shipping_company") @db.VarChar(255)
+  trackingGuide String @map("tracking_guide") @db.VarChar(255)
+  currentStatus String @map("current_status") @db.VarChar(255)
+  lastNovelty String @map("last_novelty") @db.Text
+  lastMovement String @map("last_movement") @db.Text
+  products Json
+  destinationWarehouseCount Int @default(0) @map("destination_warehouse_count")
+  lastEventHash String @map("last_event_hash") @db.VarChar(255)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  events DropiTrackingEvent[]
+  @@map("dropi_tracking")
+}
+model DropiTrackingEvent {
+  id String @id @default(cuid())
+  trackingId Int
+  tracking DropiTracking @relation(fields:[trackingId], references:[id], onDelete:Cascade)
+  eventHash String @db.VarChar(64)
+  snapshot Json
+  telegramText String @db.Text
+  deliveryStatus String @default("PENDING")
+  attempts Int @default(0)
+  nextAttemptAt DateTime @default(now())
+  startedAt DateTime?
+  sentAt DateTime?
+  messageId String?
+  lastError String?
+  createdAt DateTime @default(now())
+  @@index([deliveryStatus,nextAttemptAt])
+  @@index([trackingId,createdAt])
+  @@map("dropi_tracking_history")
+}
+model DropiSyncControl {
+  id String @id
+  leaseId String?
+  leaseUntil DateTime?
+  nextRunAt DateTime @default(now())
+  lastRunAt DateTime?
+  lastSuccessAt DateTime?
+  lastError String?
+  cursor Int @default(0)
+  windowFrom String?
+  windowUntil String?
+  tokenCipher String? @db.Text
+  tokenExpiresAt DateTime?
+  @@map("dropi_sync_control")
+}
