@@ -10,7 +10,7 @@ export class TrackingError extends Error {
   constructor(public code: string, public retrySeconds = 1800, public diagnostic?: Diagnostic, public expiredToken = false) { super(code); }
 }
 const baseHeaders = { "Content-Type": "application/json", Accept: "application/json, text/plain, */*", Origin: "https://app.dropi.co", Referer: "https://app.dropi.co/",
-  "User-Agent": "TecnoTop-Dropi-Tracking/1.0", "Accept-Language": "es-CO,es;q=0.9,en;q=0.8" };
+  "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1", "Accept-Language": "es-ES,es;q=0.6" };
 export const dropiHttp = axios.create({ timeout: 15000, maxRedirects: 0, maxContentLength: 5_000_000, maxBodyLength: 20_000, validateStatus: () => true,
   headers: baseHeaders });
 type Obj = Record<string, unknown>;
@@ -40,7 +40,7 @@ function diagnostic(status: number, headers: Obj, body: unknown, secrets: string
 function tokenInfo(token: string, type: string) {
   try { const payload = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString());
     if (payload.token_type !== type || !Number.isFinite(payload.exp) || payload.exp * 1000 < Date.now() + 60000) throw Error();
-    return payload as { exp: number; sub?: string };
+    return payload as { exp: number; sub?: string | number };
   } catch { throw new TrackingError("DROPI_INVALID_SESSION_TOKEN"); }
 }
 function key() { const secret = process.env.CRON_SECRET; if (!secret) throw new TrackingError("CRON_SECRET_MISSING"); return createHash("sha256").update(`dropi-session:${secret}`).digest(); }
@@ -108,14 +108,21 @@ export class DropiTrackingClient {
       data = obj(result.data); token = String(data.token || result.token || "");
     }
     const claims = tokenInfo(token, "DROPI");
-    if (claims.sub !== undefined && String(claims.sub) !== "988947") throw new TrackingError("DROPI_ACCOUNT_MISMATCH");
     await db.dropiSyncControl.update({ where: { id: CONTROL_ID }, data: { tokenCipher: sealToken(token), tokenExpiresAt: new Date(claims.exp * 1000) } });
     this.token = token; return token;
   }
   async orders(from: string, until: string, start: number, retryAuthentication = true) {
-    const params = new URLSearchParams({ exportAs: "orderByRow", orderBy: "id", orderDirection: "desc", result_number: "50", start: String(start), user_id: "988947", from, until,
-      supplier_id: "false", haveIncidenceProcesamiento: "false", warranty: "false", filter_date_by: "Created Date" });
-    const get = async () => this.request("https://api.dropi.co/api/orders/myorders/v2", "GET", undefined, params, await this.session());
+    const params = new URLSearchParams({ exportAs: "orderByRow", orderBy: "id", orderDirection: "desc", result_number: "50", start: String(start), from, until,
+      // These literal values are part of the user's verified 200 OK browser request.
+      textToSearch: "", status: "null", supplier_id: "false", filter_product: "undefined", haveIncidenceProcesamiento: "false", tag_id: "", warranty: "false", seller: "null", filter_date_by: "FECHA DE CREADO", invoiced: "null" });
+    const get = async () => {
+      const token = await this.session();
+      const subject = tokenInfo(token, "DROPI").sub;
+      const userId = subject === undefined || subject === null || subject === "" ? "988947" : String(subject);
+      if (!/^[1-9]\d*$/.test(userId)) throw new TrackingError("DROPI_INVALID_USER_ID");
+      params.set("user_id", userId);
+      return this.request("https://api.dropi.co/api/orders/myorders/v2", "GET", undefined, params, token);
+    };
     let result;
     try { result = await get(); } catch (e) {
       if (!retryAuthentication || !(e instanceof TrackingError) || !(e.diagnostic?.status === 401 || (e.diagnostic?.status === 403 && e.expiredToken))) throw e;
@@ -125,8 +132,9 @@ export class DropiTrackingClient {
       await db.dropiSyncControl.update({ where: { id: CONTROL_ID }, data: { tokenCipher: null, tokenExpiresAt: null } });
       await this.session(true); result = await get();
     }
-    const rows = obj(result.data).objects ?? result.objects;
-    if (!Array.isArray(rows) || result.isSuccess === false) throw new TrackingError("DROPI_ORDERS_SHAPE_INVALID");
+    const envelope = result.objects !== undefined ? result : obj(result.data);
+    const rows = envelope.objects;
+    if (!Array.isArray(rows) || result.isSuccess === false || envelope.isSuccess === false || (envelope.status !== undefined && Number(envelope.status) !== 200)) throw new TrackingError("DROPI_ORDERS_SHAPE_INVALID");
     return rows as unknown[];
   }
 }

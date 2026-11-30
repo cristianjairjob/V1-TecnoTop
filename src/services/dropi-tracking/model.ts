@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 
 export const normalize = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim().replace(/\s+/g, " ");
-export const isWarehouse = (s: string) => normalize(s) === "en bodega de destino";
+export const isWarehouse = (s: string) => /^(?:en )?bodega (?:de )?destino$/.test(normalize(s));
 export type TrackingSnapshot = {
   dropiOrderId: string; customerName: string; customerPhone: string; city: string; state: string;
   shippingCompany: string; trackingGuide: string; currentStatus: string; lastNovelty: string; lastMovement: string; products: string[];
