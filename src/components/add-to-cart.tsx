@@ -53,7 +53,7 @@ export function AddToCart({
         const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         combos.current?.scrollIntoView({ behavior: reduced ? "instant" : "smooth", block: "start" });
         combos.current?.focus({ preventScroll: true });
-      }}><span>Comprar!</span></button>
+      }}><span>COMPRAR!</span></button>
       <CheckoutTimer floatingEnabled={false} />
       <div className="product-unit-price" aria-live="polite"><strong>{money(selectedTotal)}</strong><span><Banknote size={17} /> Paga al recibir</span></div>
       <p className="purchase-selection">{quantity} {quantity === 1 ? "unidad" : "unidades"} · {money(selectedTotal / quantity)} c/u{v ? ` · ${v.name}` : ""}</p>
