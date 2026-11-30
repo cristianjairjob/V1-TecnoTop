@@ -5,13 +5,38 @@ import { setTimeout as pause } from "node:timers/promises";
 import { db } from "@/lib/db";
 
 export const CONTROL_ID = "dropi-colombia-tracking";
+type Diagnostic = { status: number; headers: Record<string, string>; body: string };
 export class TrackingError extends Error {
-  constructor(public code: string, public retrySeconds = 1800) { super(code); }
+  constructor(public code: string, public retrySeconds = 1800, public diagnostic?: Diagnostic, public expiredToken = false) { super(code); }
 }
+const baseHeaders = { "Content-Type": "application/json", Accept: "application/json, text/plain, */*", Origin: "https://app.dropi.co", Referer: "https://app.dropi.co/",
+  "User-Agent": "TecnoTop-Dropi-Tracking/1.0", "Accept-Language": "es-CO,es;q=0.9,en;q=0.8" };
 export const dropiHttp = axios.create({ timeout: 15000, maxRedirects: 0, maxContentLength: 5_000_000, maxBodyLength: 20_000, validateStatus: () => true,
-  headers: { "Content-Type": "application/json", Accept: "application/json, text/plain, */*", Origin: "https://app.dropi.co", Referer: "https://app.dropi.co/" } });
+  headers: baseHeaders });
 type Obj = Record<string, unknown>;
 const obj = (v: unknown): Obj => v && typeof v === "object" && !Array.isArray(v) ? v as Obj : {};
+function diagnostic(status: number, headers: Obj, body: unknown, secrets: string[]): Diagnostic {
+  const clean = (value: string, limit: number) => {
+    for (const secret of secrets.filter(Boolean).sort((a,b) => b.length-a.length)) {
+      for (const encoded of [secret, encodeURIComponent(secret), JSON.stringify(secret).slice(1,-1)]) value = value.split(encoded).join("[redacted]");
+    }
+    return value.replace(/Bearer\s+[^\s"<>]+/gi, "Bearer [redacted]").replace(/\beyJ[A-Za-z0-9_.-]+/g, "[redacted]")
+      .replace(/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/g, "[email]").replace(/\b\d{6}\b/g, "[code]")
+      .replace(/((?:password|token|otp|secret|authorization|cookie)\s*["']?\s*[:=]\s*)[^\s,<>]+/gi, "$1[redacted]")
+      .replace(/[\r\n\t]/g," ").slice(0,limit);
+  };
+  // Only diagnostic fields are retained; never serialize upstream data/objects or credential headers.
+  const excerpt = (value: unknown, depth = 0): unknown => {
+    if (typeof value === "string") return clean(value.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "").replace(/<[^>]+>/g, " "), 1200);
+    if (typeof value === "number" || typeof value === "boolean") return value;
+    if (depth > 2) return undefined;
+    return Object.fromEntries(Object.entries(obj(value)).filter(([k]) => /^(message|error|errors|detail|title|status|status_reason|code|type|isSuccess)$/i.test(k)).map(([k,v]) => [k, excerpt(v,depth+1)]));
+  };
+  const selected: Record<string,string> = {};
+  for (const [name,value] of Object.entries(headers)) if (/^(server|content-type|cf-ray|cf-cache-status|retry-after|x-request-id|x-correlation-id|x-cache|x-ratelimit-(limit|remaining|reset))$/i.test(name)) selected[name.toLowerCase()] = clean(String(value),200);
+  const safeBody = excerpt(body);
+  return { status, headers: selected, body: (typeof safeBody === "string" ? safeBody : JSON.stringify(safeBody)).slice(0,1200) };
+}
 function tokenInfo(token: string, type: string) {
   try { const payload = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString());
     if (payload.token_type !== type || !Number.isFinite(payload.exp) || payload.exp * 1000 < Date.now() + 60000) throw Error();
@@ -34,24 +59,28 @@ export class DropiTrackingClient {
     if (this.requests >= 10) throw new TrackingError("DROPI_REQUEST_BUDGET");
     this.requests++;
     let response;
-    try { response = await dropiHttp.request({ url, method, data, params, ...(token ? { headers: { "x-authorization": `Bearer ${token}` } } : {}) }); }
+    try { response = await dropiHttp.request({ url, method, data, params, headers: { ...baseHeaders, ...(token ? { "x-authorization": `Bearer ${token}` } : {}) } }); }
     catch { throw new TrackingError("DROPI_NETWORK_ERROR"); }
+    let details: Diagnostic | undefined;
+    if (response.status < 200 || response.status >= 300) {
+      const request = obj(data);
+      details = diagnostic(response.status, obj(response.headers), response.data, [process.env.DROPI_EMAIL, process.env.DROPI_PASSWORD, process.env.DROPI_2FA_SECRET, token, request.otp, request.code, request.token].filter((v): v is string => typeof v === "string"));
+      if (new URL(url).pathname === "/api/orders/myorders/v2") console.warn(JSON.stringify({ event: "dropi_tracking_http_error", ...details }));
+    }
     if (response.status === 429) {
       const retry = String(response.headers["retry-after"] || "");
       const seconds = /^\d+$/.test(retry) ? Number(retry) : Math.ceil((Date.parse(retry) - Date.now()) / 1000);
-      throw new TrackingError("DROPI_RATE_LIMIT", Number.isFinite(seconds) ? Math.max(1800, seconds) : 1800);
+      throw new TrackingError("DROPI_RATE_LIMIT", Number.isFinite(seconds) ? Math.max(1800, seconds) : 1800, details);
     }
     if (response.status < 200 || response.status >= 300) {
       const body = obj(response.data);
-      let reason = [body.message, body.status_reason, typeof body.error === "string" ? body.error : null].filter(v => typeof v === "string").join("; ");
-      for (const secret of [process.env.DROPI_EMAIL, process.env.DROPI_PASSWORD, process.env.DROPI_2FA_SECRET, token]) if (secret) reason = reason.split(secret).join("[redacted]");
-      reason = reason.replace(/eyJ[A-Za-z0-9_.-]+/g, "[redacted]").replace(/[\r\n]/g, " ").slice(0, 200);
-      throw new TrackingError(`DROPI_HTTP_${response.status}${reason ? `: ${reason}` : ""}`);
+      const expired = [body.code, body.message, body.status_reason, body.error].some(v => typeof v === "string" && /(?:token[ _-]*(?:has[ _-]*)?expired|expired[ _-]*token|jwt[ _-]*expired|token[ _-]*(?:ha[ _-]*)?(?:expirado|vencido))/i.test(v));
+      throw new TrackingError(`DROPI_HTTP_${response.status}: ${details?.body || "No diagnostic body"}`, 1800, details, expired);
     }
     return obj(response.data);
   }
   async session(force = false) {
-    if (!force && this.token) return this.token;
+    if (!force && this.token) { try { tokenInfo(this.token, "DROPI"); return this.token; } catch { this.token = null; } }
     const saved = await db.dropiSyncControl.findUnique({ where: { id: CONTROL_ID } });
     if (!force && saved?.tokenCipher && saved.tokenExpiresAt && saved.tokenExpiresAt.getTime() > Date.now() + 60000) {
       const token = openToken(saved.tokenCipher);
@@ -85,11 +114,13 @@ export class DropiTrackingClient {
   }
   async orders(from: string, until: string, start: number, retryAuthentication = true) {
     const params = new URLSearchParams({ exportAs: "orderByRow", orderBy: "id", orderDirection: "desc", result_number: "50", start: String(start), user_id: "988947", from, until,
-      textToSearch: "", status: "null", supplier_id: "false", filter_product: "undefined", haveIncidenceProcesamiento: "false", tag_id: "", warranty: "false", seller: "null", filter_date_by: "Created Date", invoiced: "null" });
+      supplier_id: "false", haveIncidenceProcesamiento: "false", warranty: "false", filter_date_by: "Created Date" });
     const get = async () => this.request("https://api.dropi.co/api/orders/myorders/v2", "GET", undefined, params, await this.session());
     let result;
     try { result = await get(); } catch (e) {
-      if (!retryAuthentication || !(e instanceof TrackingError) || !/^DROPI_HTTP_(401|403)(:|$)/.test(e.code)) throw e;
+      if (!retryAuthentication || !(e instanceof TrackingError) || !(e.diagnostic?.status === 401 || (e.diagnostic?.status === 403 && e.expiredToken))) throw e;
+      // At most one refresh, and only if the full 2FA flow plus retry fits this execution's budget.
+      if (this.requests > 6) throw e;
       this.token = null;
       await db.dropiSyncControl.update({ where: { id: CONTROL_ID }, data: { tokenCipher: null, tokenExpiresAt: null } });
       await this.session(true); result = await get();
