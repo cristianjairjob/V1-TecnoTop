@@ -1,17 +1,37 @@
 "use client";
-import { useRef, useState } from "react";
+import { useRef, useState, type PointerEvent } from "react";
 import { ChevronLeft, ChevronRight, ImageIcon } from "lucide-react";
 
 export function ProductGallery({ images, name }: { images: string[]; name: string; stock: number }) {
-  const [selected, setSelected] = useState(0);
-  const touch = useRef<{x:number;y:number}|null>(null);
+  const [selected, setSelected] = useState(0), [offset, setOffset] = useState(0), [dragging, setDragging] = useState(false);
+  const drag = useRef<{ id: number; x: number; y: number; dx: number; axis: "x" | "y" | null; reduced: boolean } | null>(null);
+  const choose = (index: number) => { setSelected(Math.max(0, Math.min(images.length - 1, index))); setOffset(0); };
+  const finish = (e: PointerEvent<HTMLDivElement>, cancelled = false) => {
+    const start = drag.current;
+    if (!start || e.pointerId !== start.id) return;
+    if (!cancelled && start.axis === "x" && Math.abs(start.dx) > Math.min(60, e.currentTarget.clientWidth * .15)) choose(selected + (start.dx < 0 ? 1 : -1));
+    drag.current = null; setDragging(false); setOffset(0);
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+  };
   return <section className="product-gallery" aria-label={`Imágenes de ${name}`}>
-    <div className="product-hero-image" onTouchStart={e => { touch.current = {x:e.touches[0].clientX,y:e.touches[0].clientY}; }} onTouchEnd={e => { const start=touch.current; touch.current=null; if (!start || images.length < 2) return; const dx=e.changedTouches[0].clientX-start.x, dy=e.changedTouches[0].clientY-start.y; if(Math.abs(dx)>45 && Math.abs(dx)>Math.abs(dy)) setSelected(n=>(n+(dx<0?1:-1)+images.length)%images.length); }}>
-      {images.length > 1 && <><button type="button" className="gallery-arrow prev" aria-label="Imagen anterior" onClick={()=>setSelected(n=>(n+images.length-1)%images.length)}><ChevronLeft /></button><button type="button" className="gallery-arrow next" aria-label="Imagen siguiente" onClick={()=>setSelected(n=>(n+1)%images.length)}><ChevronRight /></button></>}
-      {images.length ? <img src={images[selected]} alt={`${name}, imagen ${selected + 1}`} /> : <div className="product-no-image"><ImageIcon size={64} /><span>Imagen próximamente</span></div>}
+    <div className="product-hero-image" onPointerDown={e => {
+      if (images.length < 2 || !e.isPrimary || e.button !== 0 || (e.target as HTMLElement).closest("button")) return;
+      drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, axis: null, reduced: window.matchMedia("(prefers-reduced-motion: reduce)").matches };
+      e.currentTarget.setPointerCapture(e.pointerId);
+    }} onPointerMove={e => {
+      const start = drag.current; if (!start || start.id !== e.pointerId) return;
+      const dx = e.clientX - start.x, dy = e.clientY - start.y;
+      if (!start.axis && Math.max(Math.abs(dx), Math.abs(dy)) > 8) start.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+      if (start.axis !== "x") return;
+      start.dx = dx; setDragging(true);
+      const atEdge = (selected === 0 && dx > 0) || (selected === images.length - 1 && dx < 0);
+      setOffset(start.reduced ? 0 : Math.max(-e.currentTarget.clientWidth, Math.min(e.currentTarget.clientWidth, dx)) * (atEdge ? .15 : 1));
+    }} onPointerUp={e => finish(e)} onPointerCancel={e => finish(e, true)} onLostPointerCapture={e => finish(e, true)}>
+      {images.length > 1 && <><button type="button" className="gallery-arrow prev" disabled={selected === 0} aria-label="Imagen anterior" onClick={() => choose(selected - 1)}><ChevronLeft /></button><button type="button" className="gallery-arrow next" disabled={selected === images.length - 1} aria-label="Imagen siguiente" onClick={() => choose(selected + 1)}><ChevronRight /></button></>}
+      {images.length ? <div className={`product-image-track${dragging ? " is-dragging" : ""}`} style={{ transform: `translateX(calc(-${selected * 100}% + ${offset}px))` }}>
+        {images.map((image, index) => <div className="product-image-slide" key={`${image}-${index}`} aria-hidden={index !== selected}><img src={image} alt={`${name}, imagen ${index + 1}`} draggable={false} loading={index === 0 ? "eager" : "lazy"} /></div>)}
+      </div> : <div className="product-no-image"><ImageIcon size={64} /><span>Imagen próximamente</span></div>}
     </div>
-    {images.length > 1 && <div className="product-gallery-controls">
-      <div className="product-thumbnails">{images.map((image, index) => <button type="button" key={`${image}-${index}`} aria-label={`Ver imagen ${index + 1}`} aria-pressed={selected === index} onClick={() => setSelected(index)}><img src={image} alt="" loading="lazy" /></button>)}</div>
-    </div>}
+    {images.length > 1 && <div className="product-gallery-controls"><div className="product-thumbnails">{images.map((image, index) => <button type="button" key={`${image}-${index}`} aria-label={`Ver imagen ${index + 1}`} aria-pressed={selected === index} onClick={() => choose(index)}><img src={image} alt="" loading="lazy" /></button>)}</div></div>}
   </section>;
 }

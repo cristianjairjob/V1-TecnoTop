@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { CheckoutTimer } from "./checkout-timer";
 import { ShoppingBag, Check, Banknote, Truck, Flame, ShieldCheck } from "lucide-react";
@@ -26,6 +26,15 @@ export function AddToCart({
   };
 }) {
   const router = useRouter();
+  const combos = useRef<HTMLFieldSetElement>(null);
+  const [showBuyJump, setShowBuyJump] = useState(false);
+  useEffect(() => {
+    const target = combos.current;
+    if (!target) return;
+    const observer = new IntersectionObserver(([entry]) => setShowBuyJump(!entry.isIntersecting), { threshold: 0 });
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, []);
   const [variantId, setVariantId] = useState("");
   const [quantity, setQuantity] = useState(1);
   const [message, setMessage] = useState("");
@@ -40,10 +49,15 @@ export function AddToCart({
   }
   return (
     <div className="buy-panel purchase-card">
+      <button type="button" className={`product-buy-jump${showBuyJump ? " is-visible" : ""}`} aria-hidden={!showBuyJump} tabIndex={showBuyJump ? 0 : -1} disabled={!showBuyJump} onClick={() => {
+        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        combos.current?.scrollIntoView({ behavior: reduced ? "instant" : "smooth", block: "start" });
+        combos.current?.focus({ preventScroll: true });
+      }}><span>Comprar!</span></button>
       <CheckoutTimer floatingEnabled={false} />
       <div className="product-unit-price" aria-live="polite"><strong>{money(selectedTotal)}</strong><span><Banknote size={17} /> Paga al recibir</span></div>
       <p className="purchase-selection">{quantity} {quantity === 1 ? "unidad" : "unidades"} · {money(selectedTotal / quantity)} c/u{v ? ` · ${v.name}` : ""}</p>
-      <fieldset className="product-offers"><legend>ELIGE TU OPCIÓN</legend>
+      <fieldset ref={combos} tabIndex={-1} className="product-offers"><legend>ELIGE TU OPCIÓN</legend>
         {[1, 2, 3].map((count) => {
           const total = offerTotal(price, count, product);
           const comparison = (previousPrice || price) * count;
