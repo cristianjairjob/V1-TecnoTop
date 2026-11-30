@@ -19,7 +19,7 @@ export async function saveTracking(order: TrackingSnapshot) {
 }
 export async function syncDropiTracking() {
   const now = new Date(), leaseId = randomUUID(), deadline = Date.now() + 230000;
-  await db.dropiSyncControl.upsert({ where: { id: CONTROL_ID }, update: {}, create: { id: CONTROL_ID } });
+  await db.dropiSyncControl.upsert({ where: { id: CONTROL_ID }, update: {}, create: { id: CONTROL_ID, nextRunAt: now } });
   const claimed = await db.dropiSyncControl.updateMany({ where: { id: CONTROL_ID, nextRunAt: { lte: now }, OR: [{ leaseUntil: null }, { leaseUntil: { lt: now } }] }, data: { leaseId, leaseUntil: new Date(Date.now() + 300000), lastRunAt: now, nextRunAt: new Date((Math.floor(Date.now() / 1800000) + 1) * 1800000) } });
   if (!claimed.count) return { skipped: true, reason: "RUNNING_OR_NOT_DUE" };
   let scanned = 0, changed = 0, complete = false; let error: string | null = null;

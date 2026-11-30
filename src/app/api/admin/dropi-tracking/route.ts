@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdmin, rateLimit } from "@/lib/auth";
 import { failure, sameOrigin } from "@/lib/http";
-import { CONTROL_ID } from "@/services/dropi-tracking/client";
+import { CONTROL_ID, DropiTrackingClient, TrackingError } from "@/services/dropi-tracking/client";
+import { dateWindow } from "@/services/dropi-tracking/model";
 import { syncDropiTracking } from "@/services/dropi-tracking/sync";
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -18,6 +19,14 @@ export async function GET(req: Request) {
   } catch (e) { return failure(e); }
 }
 export async function POST(req: Request) {
-  try { sameOrigin(req); await requireAdmin(); return NextResponse.json(await syncDropiTracking()); }
-  catch (e) { return failure(e); }
+  try {
+    sameOrigin(req); await requireAdmin();
+    if (new URL(req.url).searchParams.get("probe") === "1") {
+      await rateLimit("dropi-tracking-probe", 1, 1800);
+      const window = dateWindow();
+      const rows = await new DropiTrackingClient().orders(window.from, window.until, 0, false);
+      return NextResponse.json({ accessible: true, count: rows.length });
+    }
+    return NextResponse.json(await syncDropiTracking());
+  } catch (e) { return e instanceof TrackingError ? NextResponse.json({ error: e.code }, { status: 502 }) : failure(e); }
 }

@@ -41,7 +41,13 @@ export class DropiTrackingClient {
       const seconds = /^\d+$/.test(retry) ? Number(retry) : Math.ceil((Date.parse(retry) - Date.now()) / 1000);
       throw new TrackingError("DROPI_RATE_LIMIT", Number.isFinite(seconds) ? Math.max(1800, seconds) : 1800);
     }
-    if (response.status < 200 || response.status >= 300) throw new TrackingError(`DROPI_HTTP_${response.status}`);
+    if (response.status < 200 || response.status >= 300) {
+      const body = obj(response.data);
+      let reason = [body.message, body.status_reason, typeof body.error === "string" ? body.error : null].filter(v => typeof v === "string").join("; ");
+      for (const secret of [process.env.DROPI_EMAIL, process.env.DROPI_PASSWORD, process.env.DROPI_2FA_SECRET, token]) if (secret) reason = reason.split(secret).join("[redacted]");
+      reason = reason.replace(/eyJ[A-Za-z0-9_.-]+/g, "[redacted]").replace(/[\r\n]/g, " ").slice(0, 200);
+      throw new TrackingError(`DROPI_HTTP_${response.status}${reason ? `: ${reason}` : ""}`);
+    }
     return obj(response.data);
   }
   async session(force = false) {
@@ -77,13 +83,13 @@ export class DropiTrackingClient {
     await db.dropiSyncControl.update({ where: { id: CONTROL_ID }, data: { tokenCipher: sealToken(token), tokenExpiresAt: new Date(claims.exp * 1000) } });
     this.token = token; return token;
   }
-  async orders(from: string, until: string, start: number) {
+  async orders(from: string, until: string, start: number, retryAuthentication = true) {
     const params = new URLSearchParams({ exportAs: "orderByRow", orderBy: "id", orderDirection: "desc", result_number: "50", start: String(start), user_id: "988947", from, until,
       textToSearch: "", status: "null", supplier_id: "false", filter_product: "undefined", haveIncidenceProcesamiento: "false", tag_id: "", warranty: "false", seller: "null", filter_date_by: "Created Date", invoiced: "null" });
     const get = async () => this.request("https://api.dropi.co/api/orders/myorders/v2", "GET", undefined, params, await this.session());
     let result;
     try { result = await get(); } catch (e) {
-      if (!(e instanceof TrackingError) || !["DROPI_HTTP_401", "DROPI_HTTP_403"].includes(e.code)) throw e;
+      if (!retryAuthentication || !(e instanceof TrackingError) || !/^DROPI_HTTP_(401|403)(:|$)/.test(e.code)) throw e;
       this.token = null;
       await db.dropiSyncControl.update({ where: { id: CONTROL_ID }, data: { tokenCipher: null, tokenExpiresAt: null } });
       await this.session(true); result = await get();
