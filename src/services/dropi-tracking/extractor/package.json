@@ -1,0 +1,8 @@
+{
+  "name": "tecnotop-dropi-extractor",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "test-extract": "node --env-file-if-exists=.env test-extract.js" },
+  "engines": { "node": ">=22" }
+}

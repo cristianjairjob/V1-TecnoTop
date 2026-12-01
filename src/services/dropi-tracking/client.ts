@@ -3,14 +3,14 @@ import { createGuardrails, generate } from "otplib";
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import { setTimeout as pause } from "node:timers/promises";
 import { db } from "@/lib/db";
+import { BASE_HEADERS, getToken } from "./extractor/auth.js";
 
 export const CONTROL_ID = "dropi-colombia-tracking";
 type Diagnostic = { status: number; headers: Record<string, string>; body: string };
 export class TrackingError extends Error {
-  constructor(public code: string, public retrySeconds = 1800, public diagnostic?: Diagnostic, public expiredToken = false) { super(code); }
+  constructor(public code: string, public retrySeconds = 900, public diagnostic?: Diagnostic, public expiredToken = false) { super(code); }
 }
-const baseHeaders = { "Content-Type": "application/json", Accept: "application/json, text/plain, */*", Origin: "https://app.dropi.co", Referer: "https://app.dropi.co/",
-  "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1", "Accept-Language": "es-ES,es;q=0.6" };
+const baseHeaders = BASE_HEADERS;
 export const dropiHttp = axios.create({ timeout: 15000, maxRedirects: 0, maxContentLength: 5_000_000, maxBodyLength: 20_000, validateStatus: () => true,
   headers: baseHeaders });
 type Obj = Record<string, unknown>;
@@ -75,7 +75,7 @@ export class DropiTrackingClient {
     if (response.status < 200 || response.status >= 300) {
       const body = obj(response.data);
       const expired = [body.code, body.message, body.status_reason, body.error].some(v => typeof v === "string" && /(?:token[ _-]*(?:has[ _-]*)?expired|expired[ _-]*token|jwt[ _-]*expired|token[ _-]*(?:ha[ _-]*)?(?:expirado|vencido))/i.test(v));
-      throw new TrackingError(`DROPI_HTTP_${response.status}: ${details?.body || "No diagnostic body"}`, 1800, details, expired);
+      throw new TrackingError(`DROPI_HTTP_${response.status}: ${details?.body || "No diagnostic body"}`, 900, details, expired);
     }
     return obj(response.data);
   }
@@ -88,10 +88,10 @@ export class DropiTrackingClient {
     }
     const email = process.env.DROPI_EMAIL?.trim(), password = process.env.DROPI_PASSWORD;
     if (!email || !password) throw new TrackingError("DROPI_CREDENTIALS_MISSING");
-    const payload = { email, password, white_brand_id: 1, brand: "", ipAddress: "", otp: null as string | null, with_cdc: false };
+    const payload = { email, password, white_brand_id: 1, brand: "", ipAddress: process.env.DROPI_LOGIN_IP?.trim() || "", otp: null as string | null, with_cdc: false };
     const loginUrl = "https://api-v2.dropi.co/bff/auth/core/login";
     let result = await this.request(loginUrl, "POST", payload);
-    let data = obj(result.data); let token = String(data.token || result.token || "");
+    let data = obj(result.data); let token = String(data.token || data.access_token || result.token || result.access_token || "");
     if (result.status_reason === "2fa" || data.status_reason === "2fa" || obj(data.objects || result.objects).required === true) {
       tokenInfo(token, "2FA");
       const secret = process.env.DROPI_2FA_SECRET?.replace(/\s/g, "").toUpperCase();
@@ -105,7 +105,7 @@ export class DropiTrackingClient {
       const verification = verified.isSuccess === undefined ? obj(verified.data) : verified;
       if (verification.isSuccess !== true || Number(verification.status) !== 200) throw new TrackingError("DROPI_2FA_REJECTED");
       result = await this.request(loginUrl, "POST", { ...payload, otp: code });
-      data = obj(result.data); token = String(data.token || result.token || "");
+      data = obj(result.data); token = String(data.token || data.access_token || result.token || result.access_token || "");
     }
     const claims = tokenInfo(token, "DROPI");
     await db.dropiSyncControl.update({ where: { id: CONTROL_ID }, data: { tokenCipher: sealToken(token), tokenExpiresAt: new Date(claims.exp * 1000) } });
@@ -116,9 +116,8 @@ export class DropiTrackingClient {
       // These literal values are part of the user's verified 200 OK browser request.
       textToSearch: "", status: "null", supplier_id: "false", filter_product: "undefined", haveIncidenceProcesamiento: "false", tag_id: "", warranty: "false", seller: "null", filter_date_by: "FECHA DE CREADO", invoiced: "null" });
     const get = async () => {
-      const token = await this.session();
-      const subject = tokenInfo(token, "DROPI").sub;
-      const userId = subject === undefined || subject === null || subject === "" ? "988947" : String(subject);
+      const { token, userId: subject } = await getToken(this);
+      const userId = String(subject);
       if (!/^[1-9]\d*$/.test(userId)) throw new TrackingError("DROPI_INVALID_USER_ID");
       params.set("user_id", userId);
       return this.request("https://api.dropi.co/api/orders/myorders/v2", "GET", undefined, params, token);

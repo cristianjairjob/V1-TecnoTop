@@ -20,13 +20,15 @@ export function whatsappMessage(o: TrackingSnapshot, count: number) {
   return `Hola ${name}, como estas? Te escribimos de TecnoTop para actualizarte el estado de tu pedido de ${product}: ${short(o.currentStatus,80)}. Transportadora: ${carrier} | Guia: ${guide}. Cualquier duda nos escribes por aqui.`;
 }
 export const escapeHtml = (s: string) => s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
-export function trackingNotification(order: TrackingSnapshot, warehouseVisits: number) {
+export function trackingNotification(order: TrackingSnapshot, warehouseVisits: number, previousStatus?: string) {
   const phone = colombianPhone(order.customerPhone);
   const whatsappUrl = phone && whatsappEligible(order.currentStatus, warehouseVisits) ? `https://wa.me/${phone}?text=${encodeURIComponent(whatsappMessage(order, warehouseVisits))}` : null;
   const line = (label: string, value: string, length = 180) => `<b>${label}:</b> ${escapeHtml(short(value || "No informado", length))}`;
-  const text = ["<b>TecnoTop · Actualización Dropi</b>", line("Pedido", order.dropiOrderId), line("Estado", order.currentStatus), line("Cliente", order.customerName),
+  const text = ["<b>TecnoTop · Actualización Dropi</b>", line("Pedido", order.dropiOrderId), line("Estado", `${previousStatus || "Nuevo pedido"} → ${order.currentStatus}`, 400), line("Cliente", order.customerName),
     line("Ciudad / departamento", [order.city,order.state].filter(Boolean).join(" / ")), line("Teléfono", order.customerPhone), line("Transportadora",order.shippingCompany), line("Guía",order.trackingGuide),
     line("Productos",order.products.join(", "),250), line("Novedad / movimiento",order.lastNovelty || order.lastMovement,300),
+    ...(order.totalAmount !== undefined ? [line("Total", new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(order.totalAmount))] : []),
+    ...(order.orderDate ? [line("Fecha del pedido", order.orderDate)] : []),
     ...(whatsappUrl ? [`<a href="${escapeHtml(whatsappUrl)}">Abrir WhatsApp con mensaje preparado</a>`] : ["Sin enlace de WhatsApp para este estado o teléfono."])].join("\n");
   return { text, whatsappUrl };
 }

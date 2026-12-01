@@ -18,7 +18,7 @@ export function AdminDropiTracking() {
     catch (e) { setError(e instanceof Error ? e.message : "Error de sincronización."); }
     finally { setBusy(false); }
   }
-  return <section className="panel" style={{ marginTop: 32 }}><h2>Seguimiento logístico de Dropi</h2><p>Consulta cada 30 minutos. Los estados logísticos no cambian el estado comercial de la tienda.</p>
+  return <section className="panel" style={{ marginTop: 32 }}><h2>Seguimiento logístico de Dropi</h2><p>Consulta cada 15 minutos. Los estados logísticos no cambian el estado comercial de la tienda.</p>
     <button type="button" disabled={busy} onClick={() => void sync()}>{busy ? "Sincronizando…" : "Sincronizar si corresponde"}</button>
     <p>Última ejecución: {data?.control?.lastRunAt ? new Date(data.control.lastRunAt).toLocaleString("es-CO", { timeZone: "America/Bogota" }) : "Pendiente"}</p>
     {(error || data?.control?.lastError) && <p role="alert" className="form-error">{error || data?.control?.lastError}</p>}

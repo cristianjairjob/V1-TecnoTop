@@ -8,3 +8,5 @@ coverage/
 *.tsbuildinfo
 .local/
 playwright-report/
+token_cache.json
+orders_state.json
