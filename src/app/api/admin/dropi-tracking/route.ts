@@ -5,6 +5,7 @@ import { failure, sameOrigin } from "@/lib/http";
 import { CONTROL_ID, DropiTrackingClient, TrackingError } from "@/services/dropi-tracking/client";
 import { dateWindow } from "@/services/dropi-tracking/model";
 import { syncDropiTracking } from "@/services/dropi-tracking/sync";
+import { deliverTrackingNotifications } from "@/services/dropi-tracking/notifications";
 export const runtime = "nodejs";
 export const maxDuration = 300;
 export async function GET(req: Request) {
@@ -21,6 +22,12 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   try {
     sameOrigin(req); await requireAdmin();
+    if (new URL(req.url).searchParams.get("retryTelegram") === "1") {
+      await rateLimit("dropi-tracking-telegram-retry", 2, 60);
+      // Explicit 400 responses were not delivered. Never reset ambiguous or already-sent events.
+      await db.dropiTrackingEvent.updateMany({ where: { deliveryStatus: "PENDING", lastError: { startsWith: "TELEGRAM_HTTP_400" } }, data: { nextAttemptAt: new Date() } });
+      return NextResponse.json(await deliverTrackingNotifications());
+    }
     if (new URL(req.url).searchParams.get("probe") === "1") {
       await rateLimit("dropi-tracking-probe", 1, 1800);
       const window = dateWindow();

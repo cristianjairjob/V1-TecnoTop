@@ -1,6 +1,6 @@
 # Seguimiento Dropi Colombia
 
-Variables privadas: `DROPI_EMAIL`, `DROPI_PASSWORD`, `DROPI_2FA_SECRET`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `CRON_SECRET` y la conexión MySQL existente. Si falta el par de variables estándar de Telegram se usa el par anterior `TG_STATUS_BOT_TOKEN`/`TG_CHAT_ID`, sin mezclar tokens y destinatarios. `DROPI_LOGIN_IP` es opcional; no se copia una IP del equipo local al servidor.
+Variables privadas: `DROPI_EMAIL`, `DROPI_PASSWORD`, `DROPI_2FA_SECRET`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `CRON_SECRET` y la conexión MySQL existente. El bot de estados usa primero `TG_STATUS_BOT_TOKEN`/`TG_CHAT_ID`; solo si falta ese par completo usa `TELEGRAM_BOT_TOKEN`/`TELEGRAM_CHAT_ID`, sin mezclar tokens y destinatarios. `DROPI_LOGIN_IP` es opcional; no se copia una IP del equipo local al servidor.
 
 Cron Hostinger: `*/15 * * * *`, petición POST a `/api/cron/dropi-tracking` con `Authorization: Bearer <CRON_SECRET>`. Conservar el secreto únicamente en la configuración privada del Cron. Tiempo máximo recomendado: 290 segundos. No usar secretos en parámetros de URL.
 
