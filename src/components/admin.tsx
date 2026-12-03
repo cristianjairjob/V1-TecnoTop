@@ -519,6 +519,7 @@ export function Admin() {
                       value={edit.previousPrice}
                       onChange={(v) => update("previousPrice", v)}
                     />
+                    {[1,2,3].map((count,index)=><Field key={count} label={`Nombre del combo de ${count} unidades`} value={(edit.pageContent as ProductPageContent).comboNames[index]} onChange={v=>{const content=edit.pageContent as ProductPageContent; const names=[...content.comboNames]; names[index]=String(v); update("pageContent",{...content,comboNames:names});}} />)}
                     <Field label="Combo pareja: total por 2 unidades COP" type="number" value={edit.combo2Price} onChange={(v) => update("combo2Price", v)} />
                     <Field label="Combo familiar: total por 3 unidades COP" type="number" value={edit.combo3Price} onChange={(v) => update("combo3Price", v)} />
                     <p className="span-two">Introduce el precio TOTAL del combo, no el precio por unidad. En blanco se calcula con el precio individual. Los combos se aplican a exactamente 2 o 3 unidades del producto; otras cantidades usan el precio individual. El precio del combo es común a todas las variantes de este producto.</p>

@@ -6,6 +6,7 @@ const image = z.union([z.literal(""), z.url().refine(s=>s.startsWith("https://")
 const heading = { visible: z.boolean(), eyebrow: short, title: short };
 export const sectionKeys = ["technical", "comparison", "purchase", "footer"] as const;
 export const pageContentSchema = z.object({
+  comboNames: z.array(z.string().trim().min(1).max(60)).length(3).default(["Individual","Combo pareja","Combo familiar"]),
   order: z.array(z.enum(sectionKeys)).length(4).refine(a=>new Set(a).size===4),
   theme: z.object({ background: z.string().regex(/^#[0-9a-fA-F]{6}$/), accent: z.string().regex(/^#[0-9a-fA-F]{6}$/), text: z.string().regex(/^#[0-9a-fA-F]{6}$/) }),
   technical: z.object({ ...heading, image, imageAlt: short, imageSide: z.enum(["left","right"]), includesTitle: short, includes: z.array(short).max(20), specs: z.array(z.object({label:short,value:short})).max(20) }),
@@ -15,6 +16,7 @@ export const pageContentSchema = z.object({
 });
 export type ProductPageContent = z.infer<typeof pageContentSchema>;
 export const defaultPageContent:ProductPageContent = {
+ comboNames:["Individual","Combo pareja","Combo familiar"],
  order:["technical","comparison","purchase","footer"],
  theme:{background:"#082541",accent:"#42c7ff",text:"#f1f8ff"},
  technical:{visible:true,eyebrow:"FICHA DEL PRODUCTO",title:"Todo sobre tu próxima compra.",image:"",imageAlt:"",imageSide:"left",includesTitle:"Información de tu pedido",includes:["Elige tu producto, cantidad y colores disponibles.","Revisa tu selección antes de confirmar."],specs:[{label:"Forma de pago",value:"Contraentrega"},{label:"Envío al comprador",value:"Gratis"}]},

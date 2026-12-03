@@ -1,3 +1,4 @@
+import { BuyerAvatars } from "@/components/buyer-avatars";
 import { ProductPageSections } from "@/components/product-page-sections";
 import { productPageContent } from "@/lib/product-page-content";
 import { productHighlights } from "@/lib/product-presentation";
@@ -25,7 +26,7 @@ export default async function ProductPage({
   const images = Array.isArray(p.images) ? p.images.map(String) : [];
   const settings = await storeSettings();
   const whatsapp = (settings.whatsapp || "573045939644").replace(/\D/g, "");
-  const buyerAvatars = Array.isArray(p.buyerAvatars) ? p.buyerAvatars.map(String).filter((url) => url.startsWith("https://")).slice(0, 3) : [];
+  const buyerAvatars = Array.isArray(p.buyerAvatars) ? p.buyerAvatars.map(String).filter((url) => url.startsWith("https://") || /^\/(?!\/)/.test(url)).slice(0, 3) : [];
   return (
     <div className="product-page"><div className="wrap page-section">
       <div className="breadcrumb">
@@ -48,7 +49,7 @@ export default async function ProductPage({
         <div className="product-information">
           <span className="eyebrow">{p.brand || p.category?.name}</span>
           <h1>{p.name}</h1>
-          {Number(p.buyersCount) > 0 && <div className="product-social-proof"><div className="buyer-avatars" aria-hidden="true">{buyerAvatars.map((url, i) => <img key={`${url}-${i}`} src={url} alt="" width={42} height={42} loading="lazy" />)}</div><BadgeCheck size={23} /><span><strong>{Number(p.buyersCount).toLocaleString("es-CO")}</strong> personas ya compraron este producto</span></div>}
+          {Number(p.buyersCount) > 0 && <div className="product-social-proof"><BuyerAvatars urls={buyerAvatars} /><BadgeCheck size={23} /><span><strong>{Number(p.buyersCount).toLocaleString("es-CO")}</strong> personas ya compraron este producto</span></div>}
           <ul className="product-highlights">{productHighlights(p.highlights).map(line=>line.trim()).filter(Boolean).map((line,i)=><li key={i}><Check /> {line}</li>)}</ul>
           <AddToCart
             key={p.id}
@@ -62,6 +63,7 @@ export default async function ProductPage({
               combo2Price: p.combo2Price == null ? null : Number(p.combo2Price),
               combo3Price: p.combo3Price == null ? null : Number(p.combo3Price),
               pairBestSeller: p.pairBestSeller,
+              comboNames: productPageContent(p.pageContent).comboNames,
               demo: p.slug === "auriculares-demo-tecnotop",
               stock: p.stock,
               variants: p.variants.map((v) => ({

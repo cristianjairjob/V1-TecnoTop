@@ -2447,3 +2447,9 @@ body:has(.product-custom-footer) .site-footer { display:none; }
   .purchase-card .product-offers label.pair-offer,
   .checkout-product-choice .checkout-offers label.pair { animation:none!important; transform:none; box-shadow:0 0 0 2px color-mix(in srgb,var(--combo-glow) 35%,transparent); }
 }
+
+/* Pulse the entire pair card, including its badge. */
+.purchase-card .product-offers label.pair-offer { animation:combo-pair-heartbeat 2s ease-in-out infinite; transform-origin:center; z-index:1; }
+.purchase-card .product-offers label.pair-offer .offer-badge { z-index:4; background:#42c7ff; }
+.purchase-card .product-offers .offer-description strong { overflow-wrap:anywhere; }
+@media(prefers-reduced-motion:reduce) { .purchase-card .product-offers label.pair-offer { animation:none!important; transform:none; } }
