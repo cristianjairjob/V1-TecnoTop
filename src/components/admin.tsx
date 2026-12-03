@@ -1,6 +1,7 @@
 "use client";
 import { ProductImageUploader } from "@/components/product-image-uploader";
 import { visibilityControls, parseVisibility } from "@/lib/storefront-visibility";
+import { ProductReviewsEditor } from "./product-reviews-editor";
 import { ProductPageEditor } from "@/components/product-page-editor";
 import { productPageContent, type ProductPageContent } from "@/lib/product-page-content";
 import { productHighlights } from "@/lib/product-presentation";
@@ -225,7 +226,7 @@ export function Admin() {
       value = {
         ...r,
         highlights: productHighlights(r.highlights),
-        pageContent: productPageContent(r.pageContent),
+        pageContent: productPageContent(r.pageContent, String(r.name||"")),
         colorOptions: productColors(r.colorOptions),
         salePrice: r.salePrice === null ? null : Number(r.salePrice),
         combo2Price: r.combo2Price == null ? null : Number(r.combo2Price),
@@ -501,6 +502,7 @@ export function Admin() {
                     <label>Stock que se muestra en la página del producto<input type="number" min={0} max={1000000} step={1} placeholder="Sin aviso de stock" value={String(edit.displayStock ?? "")} onChange={e => update("displayStock", e.target.value === "" ? null : Number(e.target.value))} /></label>
                     <p>El stock real se descuenta al comprar. El stock mostrado se edita por separado y no cambia con las compras. Déjalo vacío o en 0 para ocultar el aviso.</p>
                     <fieldset className="span-two"><legend>Frases destacadas de este producto</legend>{productHighlights(edit.highlights).map((line,i)=><label key={i}>Frase {i+1}<input maxLength={200} value={line} onChange={e=>update("highlights",productHighlights(edit.highlights).map((value,n)=>n===i?e.target.value:value))} /></label>)}<p>Puedes dejar una frase vacía para ocultarla.</p></fieldset>
+                    <ProductReviewsEditor value={(edit.pageContent as ProductPageContent).reviews} onChange={reviews=>update("pageContent",{...(edit.pageContent as ProductPageContent),reviews})}/>
                     <ProductPageEditor productId={string(edit,"id")} value={edit.pageContent as ProductPageContent} onChange={v=>update("pageContent",v)} uploading={uploading} onBusy={setUploading}/>
                     <Field
                       label="Marca"

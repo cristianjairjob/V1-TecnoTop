@@ -63,6 +63,7 @@ export default async function ProductPage({
               combo2Price: p.combo2Price == null ? null : Number(p.combo2Price),
               combo3Price: p.combo3Price == null ? null : Number(p.combo3Price),
               pairBestSeller: p.pairBestSeller,
+              reviews: productPageContent(p.pageContent,p.name).reviews,
               comboNames: productPageContent(p.pageContent).comboNames,
               demo: p.slug === "auriculares-demo-tecnotop",
               stock: p.stock,

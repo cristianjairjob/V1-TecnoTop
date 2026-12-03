@@ -2494,3 +2494,14 @@ body:has(.product-custom-footer) .site-footer { display:none; }
   object-fit:contain;
   object-position:center;
 }
+.product-testimonials { position:relative; margin:16px 0; padding:18px 40px; border-radius:18px; background:#eef8ff; border:1px solid #c7e7fc; color:#123957; }
+.testimonial-window { overflow:hidden; }
+.testimonial-track { display:flex; align-items:stretch; transition:transform .45s ease; }
+.testimonial-track article { flex:0 0 100%; min-width:0; overflow-wrap:anywhere; }
+.testimonial-track strong { display:flex; align-items:center; gap:7px; }
+.testimonial-track strong svg { color:#168fff; flex-shrink:0; }
+.testimonial-stars { display:flex; align-items:center; gap:3px; color:#0876cb; margin:8px 0; }
+.testimonial-track p { margin:0; font-size:14px; line-height:1.6; }
+.purchase-card .product-testimonials button { position:absolute; top:50%; transform:translateY(-50%); width:32px; height:44px; padding:4px; background:transparent; color:#075aa6; border:0; border-radius:8px; }
+.testimonial-prev { left:3px; } .testimonial-next { right:3px; }
+@media(prefers-reduced-motion:reduce) { .testimonial-track { transition:none; } }

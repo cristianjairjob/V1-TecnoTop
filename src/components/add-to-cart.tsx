@@ -1,4 +1,6 @@
 "use client";
+import { ProductTestimonials } from "./product-testimonials";
+import type { ProductPageContent } from "@/lib/product-page-content";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { CheckoutTimer } from "./checkout-timer";
@@ -21,6 +23,7 @@ export function AddToCart({
     combo2Price?: number | null;
     combo3Price?: number | null;
     pairBestSeller?: boolean;
+    reviews?: ProductPageContent["reviews"];
     comboNames?: string[];
     stock: number;
     variants: { id: string; name: string; price: number; stock: number }[];
@@ -88,6 +91,7 @@ export function AddToCart({
           <span>{stock < 1 ? "Agotado" : "COMPRAR AHORA"}<small>{product.demo ? "Prueba el formulario" : "Pago contraentrega · Envío gratis"}</small></span>
         </button>
       </div>
+      <ProductTestimonials reviews={product.reviews||[]} />
       <section className="product-warranty" aria-label="Garantía TecnoTop">
         <div className="warranty-seal"><ShieldCheck size={30} /></div>
         <div><strong>Garantía de 30 días</strong>
