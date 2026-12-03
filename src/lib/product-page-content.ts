@@ -6,7 +6,7 @@ const image = z.union([z.literal(""), z.url().refine(s=>s.startsWith("https://")
 const heading = { visible: z.boolean(), eyebrow: short, title: short };
 export const sectionKeys = ["technical", "comparison", "purchase", "footer"] as const;
 export const pageContentSchema = z.object({
-  reviews: z.array(z.object({author:z.string().trim().min(1).max(100),text:z.string().trim().min(1).max(2500),rating:z.number().int().min(1).max(5)})).max(50).default([]),
+  reviews: z.array(z.object({author:z.string().trim().min(1).max(100),text:z.string().trim().min(1).max(2500),rating:z.number().int().min(1).max(5),photo:image.optional(),photoX:z.number().min(0).max(100).optional(),photoY:z.number().min(0).max(100).optional()})).max(50).default([]),
   comboNames: z.array(z.string().trim().min(1).max(60)).length(3).default(["Individual","Combo pareja","Combo familiar"]),
   order: z.array(z.enum(sectionKeys)).length(4).refine(a=>new Set(a).size===4),
   theme: z.object({ background: z.string().regex(/^#[0-9a-fA-F]{6}$/), accent: z.string().regex(/^#[0-9a-fA-F]{6}$/), text: z.string().regex(/^#[0-9a-fA-F]{6}$/) }),
