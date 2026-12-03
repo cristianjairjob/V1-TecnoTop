@@ -9,26 +9,58 @@ export function colombianPhone(raw: string) {
   if (/^57\d{10}$/.test(digits)) digits = digits.slice(2);
   return /^[36]\d{9}$/.test(digits) ? `57${digits}` : null;
 }
-const short = (s: string, n: number) => s.length > n ? `${s.slice(0,n-1)}…` : s;
+const short = (s: string, n: number) => Array.from(s).length > n ? `${Array.from(s).slice(0,n-1).join("")}…` : s;
+const clean = (s: string) => s.replace(/[\u0000-\u001f\u007f]/g," ").replace(/\s+/g," ").trim();
+const money = (value?: number) => value !== undefined && Number.isFinite(value) ? new Intl.NumberFormat("es-CO", { style:"currency", currency:"COP", maximumFractionDigits:0 }).format(value) : "Por confirmar";
+const templates: Record<string, [string, string]> = {
+  "en transporte": ["🚚 EN TRANSPORTE 🛣️", "Tu pedido está en la ruta logística hacia tu ciudad o municipio. La transportadora continuará con el traslado y la preparación para la entrega."],
+  "en transito": ["🚛 EN TRÁNSITO 💨", "Tu pedido se está desplazando entre sedes o ciudades de la transportadora para acercarse a su destino."],
+  "en ruta": ["🚐 EN RUTA 🛣️", "Tu pedido está en recorrido activo hacia la entrega. Te informaremos cuando la transportadora registre el siguiente avance."],
+  "en camino": ["🚗 EN CAMINO 💨", "Tu pedido avanza hacia su destino final. Seguimos atentos a las actualizaciones de la transportadora."],
+  "en reparto": ["🚨📦 EN REPARTO HOY 💨🚨", "El mensajero está haciendo entregas hoy en tu zona. Por favor, mantente atento al celular y procura que alguien esté disponible para recibir el pedido."],
+  "en procesamiento": ["📋 EN PROCESAMIENTO", "Estamos procesando tu pedido y revisando la información para continuar con su preparación."],
+  "guia generada": ["🧾 GUÍA GENERADA", "La guía de tu pedido ya fue generada. Este registro no confirma todavía su recogida por la transportadora."],
+  "admitida": ["📦 ADMITIDA", "La transportadora ha registrado la admisión de tu envío para continuar con el proceso logístico."],
+  "en bodega de transportadora": ["🏬 EN BODEGA DE TRANSPORTADORA", "Tu pedido está en una bodega de la transportadora, a la espera del siguiente movimiento logístico."],
+  "en terminal de origen": ["🏢 EN TERMINAL DE ORIGEN", "Tu pedido está en la terminal de origen, donde se organiza su traslado hacia el destino."],
+  "en terminal de destino": ["📍 EN TERMINAL DE DESTINO", "Tu pedido llegó a la terminal de destino y está pendiente de la siguiente etapa de entrega."],
+  "reclame en oficina": ["🏢 RECLAME EN OFICINA", "La transportadora indica que tu pedido debe reclamarse en oficina. Confirma con ella la sede y el horario antes de desplazarte, y lleva tu documento de identidad."],
+  "entregado": ["✅ PEDIDO ENTREGADO", "La transportadora registró tu pedido como entregado. ¡Gracias por tu compra! Si necesitas ayuda con el producto o no lo has recibido, escríbenos."],
+  "preparado para transportadora": ["📦 PREPARADO PARA TRANSPORTADORA", "Tu pedido está preparado y pendiente de ser recibido por la transportadora."],
+  "recibido pau": ["📍 RECIBIDO PAU", "La transportadora registró tu pedido como recibido en un punto de atención. Consulta con ella el siguiente paso antes de desplazarte."],
+  "en bodega dropi": ["🏬 PEDIDO EN BODEGA", "Tu pedido está en bodega, a la espera de continuar su proceso de despacho."],
+  "entregado a transportadora": ["🚚 ENTREGADO A TRANSPORTADORA", "Tu pedido fue entregado a la transportadora para iniciar su recorrido logístico."],
+  "en bodega de origen": ["🏬 EN BODEGA DE ORIGEN", "Tu pedido está en la bodega de origen mientras se organiza el traslado hacia su destino."],
+  "en bodega de destino": ["📍 EN BODEGA DE DESTINO", "Tu pedido ya llegó a la bodega de destino y está pendiente de salir a reparto. ¿Sigues disponible para recibirlo?"],
+  "novedad 1 a 3 dias habiles": ["📌 NOVEDAD · 1 A 3 DÍAS HÁBILES", "La transportadora registró una novedad con referencia de 1 a 3 días hábiles. Este plazo está sujeto a su operación. Ayúdanos confirmando tus datos y disponibilidad para coordinar la entrega."],
+};
 export function whatsappMessage(o: TrackingSnapshot, count: number) {
-  const name = short(o.customerName || "",80), product = short(o.products.join(", ") || "tu compra",140), city = short(o.city,60), carrier = short(o.shippingCompany || "la transportadora",60), guide = short(o.trackingGuide || "pendiente",60);
-  const status = normalize(o.currentStatus), novelty = short(o.lastNovelty || o.lastMovement || o.currentStatus,180);
-  if (status === "entregado" || status === "entregada") return `Hola ${name}, que alegria saludarte de TecnoTop! Confirmamos que tu pedido de ${product} ya fue entregado. Muchas gracias por tu compra, esperamos que lo disfrutes mucho. Si necesitas ayuda con algo, aqui estamos.`;
-  if (o.lastNovelty || /novedad|intento de entrega/.test(status)) return `Hola ${name}, como estas? Te contactamos de TecnoTop porque ${carrier} (Guia: ${guide}) reporto una novedad con tu pedido de ${product} en ${city}: ${novelty}. Ayudanos confirmando tus datos o disponibilidad para coordinar la entrega y evitar devoluciones.`;
-  if (isWarehouse(status) && count === 1) return `Hola ${name}, como estas? Te saludamos de TecnoTop. Tu pedido de ${product} ya llego a ${city} con ${carrier} (Guia: ${guide}) y esta proximo a salir a reparto. Nos confirmas si sigues disponible para recibirlo?`;
-  if (/reparto|camino a entrega|en ruta de entrega/.test(status)) return `Hola ${name}, como estas? Te escribimos de TecnoTop para contarte que tu pedido de ${product} ya va en camino para entrega en ${city}. Transportadora: ${carrier} | Guia: ${guide}. Por favor mantente atento/a a tu telefono y a la direccion registrada para recibirlo.`;
-  return `Hola ${name}, como estas? Te escribimos de TecnoTop para actualizarte el estado de tu pedido de ${product}: ${short(o.currentStatus,80)}. Transportadora: ${carrier} | Guia: ${guide}. Cualquier duda nos escribes por aqui.`;
+  const status = normalize(o.currentStatus);
+  const key = isWarehouse(status) && count >= 1 ? "en bodega de destino" : status === "entregada" ? "entregado" : status === "en prosecamiento" ? "en procesamiento" : status === "bodega dropi" ? "en bodega dropi" : status;
+  const [title, body] = templates[key] || ["📦 ACTUALIZACIÓN DE TU PEDIDO", "Hay una actualización en el seguimiento de tu pedido. Consulta la guía con la transportadora o escríbenos si necesitas ayuda."];
+  const plain = (value: string, limit: number) => short(clean(value).replace(/[*_~`]/g,""),limit);
+  // The stored snapshot has a full name only; do not guess which word is the first surname.
+  return [`Hola ${plain(o.customerName || "cliente",80)}, ¿cómo estás?`, `*${title}*`, body,
+    `${key === "reclame en oficina" ? "Valor a pagar" : "Valor de la compra"}: ${money(o.totalAmount)}`,
+    `Guía: ${plain(o.trackingGuide || "Por confirmar",60)}\nTransportadora: ${plain(o.shippingCompany || "Por confirmar",80)}`,
+    "Gracias por elegir TecnoTop. Estamos atentos para ayudarte. 💙"].join("\n\n");
 }
 export const escapeHtml = (s: string) => s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 export function trackingNotification(order: TrackingSnapshot, warehouseVisits: number, previousStatus?: string) {
   const phone = colombianPhone(order.customerPhone);
-  const whatsappUrl = phone && whatsappEligible(order.currentStatus, warehouseVisits) ? `https://wa.me/${phone}?text=${encodeURIComponent(whatsappMessage(order, warehouseVisits))}` : null;
-  const line = (label: string, value: string, length = 180) => `<b>${label}:</b> ${escapeHtml(short(value || "No informado", length))}`;
-  const text = ["<b>TecnoTop · Actualización Dropi</b>", line("Pedido", order.dropiOrderId), line("Estado", `${previousStatus || "Nuevo pedido"} → ${order.currentStatus}`, 400), line("Cliente", order.customerName),
-    line("Ciudad / departamento", [order.city,order.state].filter(Boolean).join(" / ")), line("Teléfono", order.customerPhone), line("Transportadora",order.shippingCompany), line("Guía",order.trackingGuide),
-    line("Productos",order.products.join(", "),250), line("Novedad / movimiento",order.lastNovelty || order.lastMovement,300),
-    ...(order.totalAmount !== undefined ? [line("Total", new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(order.totalAmount))] : []),
-    ...(order.orderDate ? [line("Fecha del pedido", order.orderDate)] : []),
-    ...(whatsappUrl ? [`<a href="${escapeHtml(whatsappUrl)}">Abrir WhatsApp con mensaje preparado</a>`] : ["Sin enlace de WhatsApp para este estado o teléfono."])].join("\n");
+  const whatsappUrl = phone && whatsappEligible(order.currentStatus,warehouseVisits) ? `https://wa.me/${phone}?text=${encodeURIComponent(whatsappMessage(order,warehouseVisits))}` : null;
+  const value = (s: string | undefined, limit = 180) => escapeHtml(short(clean(s || "No informado"),limit));
+  const delivered = ["entregado","entregada"].includes(normalize(order.currentStatus));
+  const text = [
+    `<b>${delivered ? "✅ TECNOTOP · PEDIDO ENTREGADO" : "📦 TECNOTOP · ACTUALIZACIÓN DE ENVÍO"}</b>`,
+    `👤 Cliente: <b>${value(order.customerName)}</b>`,
+    `🔄 Estado: ${value(previousStatus || "Nuevo pedido")} → <b>${value(order.currentStatus)}</b>`,
+    `🧾 Pedido: ${value(order.dropiOrderId,80)} · Total: ${value(money(order.totalAmount))}`,
+    `🚚 Transportadora: ${value(order.shippingCompany)} · Guía: ${value(order.trackingGuide)}`,
+    `📍 Ciudad / Depto: ${value([order.city,order.state].filter(Boolean).join(" / "))} · Tel: ${value(order.customerPhone,50)}`,
+    `🛍️ Producto: ${value(order.products.join(", "),250)}`,
+    `📌 Novedad: ${value(order.lastNovelty || order.lastMovement,300)} · Fecha: ${value(order.orderDate,80)}`,
+    ...(whatsappUrl ? [`💬 <a href="${escapeHtml(whatsappUrl)}">Enviar mensaje por WhatsApp</a>`] : []),
+  ].join("\n\n");
   return { text, whatsappUrl };
 }
