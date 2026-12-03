@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { LocationCombobox } from "./location-combobox";
 import { isBusinessDay } from "@/lib/business-days";
+import { StockAlert } from "./stock-alert";
 import { CheckoutTimer } from "./checkout-timer";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { metaConsent, metaContext, subscribeMetaConsent, trackMetaAction } from "@/lib/meta-browser";
@@ -19,7 +20,7 @@ import { checkoutSchema } from "@/lib/validation";
 import { departments, citiesForDepartment } from "@/lib/colombia-locations";
 import { directCheckoutUrl } from "@/lib/direct-checkout";
 type Quote = {
-  lines: { productId: string; variantId?: string; quantity: number; lineTotal: number; effectiveTotal: number; pairBestSeller: boolean; colors: { name: string; hex: string }[]; offers: { quantity: number; total: number; available: boolean }[] }[];
+  lines: { displayStock: number; productId: string; variantId?: string; quantity: number; lineTotal: number; effectiveTotal: number; pairBestSeller: boolean; colors: { name: string; hex: string }[]; offers: { quantity: number; total: number; available: boolean }[] }[];
   baseSubtotal: number;
   savings: number;
   subtotal: number;
@@ -169,6 +170,7 @@ export function CartCheckout({
       <div>
         {checkout ? (
           <form id="checkout-form" className="checkout-form" onSubmit={submit}>
+            <StockAlert stock={quote?.lines.map(l=>l.displayStock).filter(n=>n>0).sort((a,b)=>a-b)[0] ?? 0} />
             <CheckoutTimer />
             <h2>¿Dónde recibes tu pedido?</h2>
             <p>Completa tus datos. Solo pagarás cuando recibas la compra.</p>

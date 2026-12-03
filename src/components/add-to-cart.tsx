@@ -73,14 +73,14 @@ export function AddToCart({
           {count === 2 ? <span className="offer-badge pair-popular-badge"><Flame size={17} /> {product.pairBestSeller ? "EL MÁS COMPRADO" : "COMBO DESTACADO"}</span> : quantity === count && <span className="offer-badge"><Check size={12} /> SELECCIONADO</span>}
         </label>;})}
       </fieldset>
+      <label className="purchase-custom-quantity">Cantidad<input type="number" aria-label="Cantidad" value={quantity} min={1} max={Math.min(stock, 20)} onChange={(e) => {setQuantity(Math.max(1, Math.min(20, Math.trunc(Number(e.target.value)) || 1))); setMessage("");}} /></label>
+      {(product.combo2Price || product.combo3Price) && <p className="combo-quantity-note">Los combos aplican a 2 o 3 unidades. Si hay colores disponibles, podrás elegir uno para cada unidad en el formulario.</p>}
       {!product.hasColors && product.variants.length > 0 && (
         <fieldset className="product-variants"><legend>VARIANTE <span>— {v?.name || "Elige tu opción"}</span></legend>
           {product.variants.map((variant) => <button type="button" key={variant.id} aria-pressed={variantId === variant.id} disabled={variant.stock < 1} onClick={() => { setVariantId(variant.id); setQuantity(1); setMessage(""); }}>{variant.name}{variant.stock < 1 ? " · Agotado" : ""}</button>)}
         </fieldset>
       )}
       <div className="purchase-delivery-note free-shipping-banner"><Truck size={28} /><span><strong>¡ENVÍO GRATIS!</strong><strong>¡PAGO CONTRAENTREGA!</strong><small>A toda Colombia · Pagas al recibir</small></span></div>
-      <label className="purchase-custom-quantity">Cantidad<input type="number" aria-label="Cantidad" value={quantity} min={1} max={Math.min(stock, 20)} onChange={(e) => {setQuantity(Math.max(1, Math.min(20, Math.trunc(Number(e.target.value)) || 1))); setMessage("");}} /></label>
-      {(product.combo2Price || product.combo3Price) && <p className="combo-quantity-note">Los combos aplican a 2 o 3 unidades. Si hay colores disponibles, podrás elegir uno para cada unidad en el formulario.</p>}
       <div className="buy-actions">
         <button
           className="button"

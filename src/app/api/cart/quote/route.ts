@@ -33,6 +33,7 @@ export async function POST(req: Request) {
         lineTotal: l.lineTotal,
         effectiveTotal: l.effectiveTotal,
         colors: productColors(l.product.colorOptions).map(({name,hex})=>({name,hex})),
+        displayStock: l.product.displayStock ?? 0,
         pairBestSeller: l.product.pairBestSeller,
         offers: [1, 2, 3].map((quantity) => ({ quantity, total: offerTotal(l.unitPrice, quantity, l.product), available: (l.variant?.stock ?? l.product.stock) >= quantity })),
       })),

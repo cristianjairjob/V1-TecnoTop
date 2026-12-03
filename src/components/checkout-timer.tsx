@@ -36,11 +36,11 @@ export function CheckoutTimer({ floatingEnabled = true }: { floatingEnabled?: bo
     return () => { observer.disconnect(); window.removeEventListener("resize", observe); };
   }, [floatingEnabled]);
   return <><section ref={timerRef} className="checkout-countdown" aria-label="Temporizador del formulario">
-    <div className="checkout-countdown-message"><Timer size={28} aria-hidden="true" /><strong>¡Aprovecha la oferta y haz tu pedido!</strong></div>
+    <div className="checkout-countdown-message"><Timer size={28} aria-hidden="true" /><strong>{floatingEnabled ? "¡Aprovecha la oferta y haz tu pedido!" : "La oferta especial termina en:"}</strong></div>
     <div className="checkout-clock" role="timer" aria-live="off" aria-label="Temporizador">{formatCountdown(seconds)}</div>
   </section>
     {floating && <aside className="checkout-floating-clock" aria-label="Temporizador flotante">
-      <Timer size={17} aria-hidden="true" />
+      <strong>Tu oferta acaba en:</strong>
       <span className="floating-clock-value" role="timer" aria-live="off">{formatCountdown(seconds)}</span>
     </aside>}
   </>;
