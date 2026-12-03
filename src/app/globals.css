@@ -2453,3 +2453,26 @@ body:has(.product-custom-footer) .site-footer { display:none; }
 .purchase-card .product-offers label.pair-offer .offer-badge { z-index:4; background:#42c7ff; }
 .purchase-card .product-offers .offer-description strong { overflow-wrap:anywhere; }
 @media(prefers-reduced-motion:reduce) { .purchase-card .product-offers label.pair-offer { animation:none!important; transform:none; } }
+
+/* Blue edge halo stays below the badge and moves with the whole pair card. */
+.product-page .purchase-card .product-offers label.pair-offer {
+  --combo-glow:#168fff;
+  border-color:#168fff;
+  animation:combo-pair-heartbeat 2s ease-in-out infinite;
+}
+.product-page .purchase-card .product-offers label.pair-offer::after {
+  border:2px solid #44c8ff;
+  z-index:0;
+  pointer-events:none;
+  animation:combo-pair-blue-edge 2s ease-in-out infinite;
+}
+@keyframes combo-pair-blue-edge {
+  0%,100% { opacity:.5; box-shadow:0 0 8px 1px #168fff66; }
+  50% { opacity:1; box-shadow:0 0 22px 4px #168fffa6,inset 0 0 8px #44c8ff40; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .product-page .purchase-card .product-offers label.pair-offer,
+  .product-page .purchase-card .product-offers label.pair-offer::after { animation:none!important; transition:none!important; }
+  .product-page .purchase-card .product-offers label.pair-offer { transform:none; }
+  .product-page .purchase-card .product-offers label.pair-offer::after { opacity:.65; box-shadow:0 0 10px #168fff66; }
+}
