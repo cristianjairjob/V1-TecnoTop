@@ -2519,3 +2519,27 @@ body:has(.product-custom-footer) .site-footer { display:none; }
   84% { transform:translateX(-2px); }
 }
 @media(prefers-reduced-motion:reduce) { .product-page .checkout-countdown { animation:none!important; transform:none; } }
+/* Admin-only split product editor. */
+.visual-product-form > .form-grid { display:block; }
+.visual-product-editor { display:grid; grid-template-columns:minmax(320px,1fr) minmax(340px,1.15fr); gap:24px; align-items:start; }
+.visual-editor-controls,.visual-preview-panel { min-width:0; }
+.visual-editor-controls nav { display:grid; grid-template-columns:1fr 1fr; gap:6px; padding:12px; border:1px solid #d8e5ef; border-radius:14px; background:#f4faff; margin-bottom:18px; }
+.visual-editor-controls nav button,.visual-preview-panel header button { padding:9px 12px; border:1px solid #bdd9ef; border-radius:8px; background:white; color:#154167; text-align:left; }
+.visual-editor-controls button[aria-pressed="true"],.visual-preview-panel button[aria-pressed="true"] { background:#075da9; color:white; border-color:#075da9; }
+.visual-product-editor [hidden] { display:none!important; }
+.visual-active-fields .form-grid { grid-template-columns:1fr; }
+.visual-active-fields .page-editor-section > summary { pointer-events:none; }
+.visual-active-fields .page-editor-section { margin:0; }
+.visual-save { position:sticky; bottom:0; z-index:15; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:12px; background:#f4faff; border:1px solid #bdd9ef; border-radius:12px; box-shadow:0 -4px 14px #113d6b12; margin-top:16px; }
+.visual-save span { font-size:12px; }
+.visual-preview-panel { position:sticky; top:14px; background:#e7f3fc; border:1px solid #bdd9ef; border-radius:16px; padding:12px; }
+.visual-preview-panel header { display:flex; justify-content:space-between; gap:8px; align-items:center; }
+.visual-preview-panel header div { display:flex; gap:5px; }
+.visual-preview-panel > p { font-size:12px; margin:8px 0; }
+.visual-preview-viewport { height:660px; overflow:hidden; background:white; border-radius:10px; }
+.visual-product-form > .button { display:none; }
+@media(max-width:1100px) { .visual-product-editor { grid-template-columns:1fr; } .visual-preview-panel { position:relative; top:auto; } }
+.visual-product-editor .visual-save { top:12px; bottom:auto; margin:0 0 12px; }
+.visual-product-editor .page-editor-fieldset { min-width:0; }
+.visual-product-editor .admin-color-row { display:flex; flex-wrap:wrap; }
+.visual-product-editor .admin-color-row > label { flex:1 1 120px; }

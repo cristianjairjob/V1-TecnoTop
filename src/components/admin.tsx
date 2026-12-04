@@ -1,4 +1,5 @@
 "use client";
+import { ProductVisualEditor } from "./product-visual-editor";
 import { ProductImageUploader } from "@/components/product-image-uploader";
 import { visibilityControls, parseVisibility } from "@/lib/storefront-visibility";
 import { ProductReviewsEditor } from "./product-reviews-editor";
@@ -478,7 +479,7 @@ export function Admin() {
           ["products", "categories", "collections", "promotions"].includes(
             section,
           ) && (
-            <form className="panel editor" onSubmit={save}>
+            <form className={"panel editor"+(section==="products"?" visual-product-form":"")} onSubmit={save}>
               <div className="section-heading">
                 <h2>{edit.id ? "Editar" : "Crear"}</h2>
                 <button
@@ -491,51 +492,22 @@ export function Admin() {
                 </button>
               </div>
               <div className="form-grid">
-                {section === "products" ? (
-                  <>
-                    <Field
+                {section === "products" ? (<ProductVisualEditor key={string(edit,"id")} draft={edit} categoryName={string(cats.find(c=>c.id===edit.categoryId)||{},"name")} busy={busy||uploading}>{active=><><div className="form-grid visual-block" data-editor-block="basic" hidden={active!=="basic"}><Field
                       label="Nombre"
                       value={edit.name}
                       onChange={(v) => update("name", v)}
                     />
-                    <label>Stock real (unidades disponibles para comprar)<input type="number" min={0} max={1000000} step={1} required value={String(edit.stock ?? "")} onChange={e => update("stock", e.target.value === "" ? null : Number(e.target.value))} /></label>
-                    <label>Stock que se muestra en la página del producto<input type="number" min={0} max={1000000} step={1} placeholder="Sin aviso de stock" value={String(edit.displayStock ?? "")} onChange={e => update("displayStock", e.target.value === "" ? null : Number(e.target.value))} /></label>
-                    <p>El stock real se descuenta al comprar. El stock mostrado se edita por separado y no cambia con las compras. Déjalo vacío o en 0 para ocultar el aviso.</p>
-                    <fieldset className="span-two"><legend>Frases destacadas de este producto</legend>{productHighlights(edit.highlights).map((line,i)=><label key={i}>Frase {i+1}<input maxLength={200} value={line} onChange={e=>update("highlights",productHighlights(edit.highlights).map((value,n)=>n===i?e.target.value:value))} /></label>)}<p>Puedes dejar una frase vacía para ocultarla.</p></fieldset>
-                    <ProductReviewsEditor productId={string(edit,"id")} uploading={uploading} onBusy={setUploading} value={(edit.pageContent as ProductPageContent).reviews} onChange={reviews=>update("pageContent",{...(edit.pageContent as ProductPageContent),reviews})}/>
-                    <ProductPageEditor productId={string(edit,"id")} value={edit.pageContent as ProductPageContent} onChange={v=>update("pageContent",v)} uploading={uploading} onBusy={setUploading}/>
-                    <Field
+<label>Stock real (unidades disponibles para comprar)<input type="number" min={0} max={1000000} step={1} required value={String(edit.stock ?? "")} onChange={e => update("stock", e.target.value === "" ? null : Number(e.target.value))} /></label>
+<label>Stock que se muestra en la página del producto<input type="number" min={0} max={1000000} step={1} placeholder="Sin aviso de stock" value={String(edit.displayStock ?? "")} onChange={e => update("displayStock", e.target.value === "" ? null : Number(e.target.value))} /></label>
+<p>El stock real se descuenta al comprar. El stock mostrado se edita por separado y no cambia con las compras. Déjalo vacío o en 0 para ocultar el aviso.</p>
+<Field
                       label="Marca"
                       value={edit.brand}
                       onChange={(v) => update("brand", v)}
                     />
-                    <Field
-                      label="Precio individual (1 unidad) COP"
-                      type="number"
-                      value={edit.salePrice}
-                      onChange={(v) => update("salePrice", v)}
-                    />
-                    <Field
-                      label="Precio anterior COP"
-                      type="number"
-                      value={edit.previousPrice}
-                      onChange={(v) => update("previousPrice", v)}
-                    />
-                    {[1,2,3].map((count,index)=><Field key={count} label={`Nombre del combo de ${count} unidades`} value={(edit.pageContent as ProductPageContent).comboNames[index]} onChange={v=>{const content=edit.pageContent as ProductPageContent; const names=[...content.comboNames]; names[index]=String(v); update("pageContent",{...content,comboNames:names});}} />)}
-                    <Field label="Combo pareja: total por 2 unidades COP" type="number" value={edit.combo2Price} onChange={(v) => update("combo2Price", v)} />
-                    <Field label="Combo familiar: total por 3 unidades COP" type="number" value={edit.combo3Price} onChange={(v) => update("combo3Price", v)} />
-                    <p className="span-two">Introduce el precio TOTAL del combo, no el precio por unidad. En blanco se calcula con el precio individual. Los combos se aplican a exactamente 2 o 3 unidades del producto; otras cantidades usan el precio individual. El precio del combo es común a todas las variantes de este producto.</p>
-                    <Field label="Compradores verificados de este producto" type="number" value={edit.buyersCount} onChange={(v) => update("buyersCount", v)} />
-                    <Field label="Combo pareja: es el más comprado (dato verificado)" type="checkbox" value={edit.pairBestSeller} onChange={(v) => update("pairBestSeller", v)} />
-                    <p>
-                      Costo proveedor: {money(Number(edit.supplierPrice))}
-                      <br />
-                      Margen:{" "}
-                      {Number(edit.salePrice) > 0
-                        ? `${Math.round(((Number(edit.salePrice) - Number(edit.supplierPrice)) / Number(edit.salePrice)) * 100)}%`
-                        : "Pendiente"}
-                    </p>
-                    <label>
+<p className="span-two">Introduce el precio TOTAL del combo, no el precio por unidad. En blanco se calcula con el precio individual. Los combos se aplican a exactamente 2 o 3 unidades del producto; otras cantidades usan el precio individual. El precio del combo es común a todas las variantes de este producto.</p>
+<Field label="Compradores verificados de este producto" type="number" value={edit.buyersCount} onChange={(v) => update("buyersCount", v)} />
+<label>
                       Estado
                       <select
                         value={string(edit, "status")}
@@ -546,27 +518,53 @@ export function Admin() {
                         <option value="ARCHIVED">Archivado</option>
                       </select>
                     </label>
-                    <Field
+<Field
                       label="Descripción"
                       type="textarea"
                       value={edit.description}
                       onChange={(v) => update("description", v)}
                     />
-                    <ProductImageUploader key={string(edit, "id")} productId={string(edit, "id")} disabled={uploading} value={String(edit.imageText ?? "")} onChange={v => update("imageText", v)} onBusy={setUploading} />
-                    <Field
+<ProductImageUploader key={string(edit, "id")} productId={string(edit, "id")} disabled={uploading} value={String(edit.imageText ?? "")} onChange={v => update("imageText", v)} onBusy={setUploading} />
+<Field
                       label="Destacado"
                       type="checkbox"
                       value={edit.featured}
                       onChange={(v) => update("featured", v)}
                     />
-                    <Field
+<Field
                       label="Popular"
                       type="checkbox"
                       value={edit.popular}
                       onChange={(v) => update("popular", v)}
                     />
-                    <button type="button" disabled={busy || uploading} onClick={async () => {const name=window.prompt("Nombre de la variante local (por ejemplo, Azul)");if(!name?.trim())return;const result=await mutate("variant-create",{productId:edit.id,name});if(result)update("variants",[...rows(edit.variants),{...result.data,salePrice:result.data.salePrice==null?null:Number(result.data.salePrice)}]);}}>Crear variante local de inventario</button>
-                    <fieldset><legend>¿Este producto tiene diferentes variantes de color?</legend>
+<label>Categoría<select value={string(edit,"categoryId")} onChange={e=>update("categoryId",e.target.value||null)}><option value="">Pendiente de clasificación</option>{cats.map(c=><option key={string(c,"id")} value={string(c,"id")}>{string(c,"name")}</option>)}</select></label>
+<Field label="Posición" type="number" value={edit.position} onChange={v=>update("position",v)}/></div>
+<div className="form-grid visual-block" data-editor-block="pricing" hidden={active!=="pricing"}><Field
+                      label="Precio individual (1 unidad) COP"
+                      type="number"
+                      value={edit.salePrice}
+                      onChange={(v) => update("salePrice", v)}
+                    />
+<Field
+                      label="Precio anterior COP"
+                      type="number"
+                      value={edit.previousPrice}
+                      onChange={(v) => update("previousPrice", v)}
+                    />
+{[1,2,3].map((count,index)=><Field key={count} label={`Nombre del combo de ${count} unidades`} value={(edit.pageContent as ProductPageContent).comboNames[index]} onChange={v=>{const content=edit.pageContent as ProductPageContent; const names=[...content.comboNames]; names[index]=String(v); update("pageContent",{...content,comboNames:names});}} />)}
+<Field label="Combo pareja: total por 2 unidades COP" type="number" value={edit.combo2Price} onChange={(v) => update("combo2Price", v)} />
+<Field label="Combo familiar: total por 3 unidades COP" type="number" value={edit.combo3Price} onChange={(v) => update("combo3Price", v)} />
+<Field label="Combo pareja: es el más comprado (dato verificado)" type="checkbox" value={edit.pairBestSeller} onChange={(v) => update("pairBestSeller", v)} />
+<p>
+                      Costo proveedor: {money(Number(edit.supplierPrice))}
+                      <br />
+                      Margen:{" "}
+                      {Number(edit.salePrice) > 0
+                        ? `${Math.round(((Number(edit.salePrice) - Number(edit.supplierPrice)) / Number(edit.salePrice)) * 100)}%`
+                        : "Pendiente"}
+                    </p>
+<button type="button" disabled={busy || uploading} onClick={async () => {const name=window.prompt("Nombre de la variante local (por ejemplo, Azul)");if(!name?.trim())return;const result=await mutate("variant-create",{productId:edit.id,name});if(result)update("variants",[...rows(edit.variants),{...result.data,salePrice:result.data.salePrice==null?null:Number(result.data.salePrice)}]);}}>Crear variante local de inventario</button>
+<fieldset><legend>¿Este producto tiene diferentes variantes de color?</legend>
                       <label><input type="checkbox" checked={rows(edit.colorOptions).length>0} onChange={e=>update("colorOptions",e.target.checked?[{name:"Negro",hex:"#111111",variantId:""}]:[])} /> Sí, tiene colores</label>
                       {rows(edit.colorOptions).length>0 && <><label>¿Cuántos colores?<input type="number" min={1} max={100} value={rows(edit.colorOptions).length} onChange={e=>{const n=Math.max(1,Math.min(100,Number(e.target.value)||1)); const current=rows(edit.colorOptions); update("colorOptions",Array.from({length:n},(_,i)=>current[i]??{name:"Color "+(i+1),hex:"#808080",variantId:""}));}} /></label>
                       {rows(edit.colorOptions).map((color,i)=><div className="admin-color-row" key={i}>
@@ -576,8 +574,8 @@ export function Admin() {
                         <label>Inventario local (opcional)<select value={string(color,"variantId")} onChange={e=>update("colorOptions",rows(edit.colorOptions).map((v,n)=>n===i?{...v,variantId:e.target.value}:v))}><option value="">Usar stock y precio del producto</option>{rows(edit.variants).map(v=><option key={string(v,"id")} value={string(v,"id")}>{string(v,"name")}</option>)}</select></label>
                       </div>)}<p>Cada color usa el stock y precio del producto. Puedes asociar una variante local si necesitas inventario o precio independiente.</p></>}
                     </fieldset>
-                    {rows(edit.variants).map((v, i) => <label key={"stock-"+string(v,"id")}>Stock variante: {string(v,"name")}<input type="number" min={0} max={1000000} step={1} required value={String(v.stock ?? "")} onChange={e => update("variants", rows(edit.variants).map((row,n) => n === i ? {...row,stock:e.target.value === "" ? null : Number(e.target.value)} : row))} /></label>)}
-                    {rows(edit.variants).map((v, i) => (
+{rows(edit.variants).map((v, i) => <label key={"stock-"+string(v,"id")}>Stock variante: {string(v,"name")}<input type="number" min={0} max={1000000} step={1} required value={String(v.stock ?? "")} onChange={e => update("variants", rows(edit.variants).map((row,n) => n === i ? {...row,stock:e.target.value === "" ? null : Number(e.target.value)} : row))} /></label>)}
+{rows(edit.variants).map((v, i) => (
                       <Field
                         key={string(v, "id")}
                         label={`Precio variante: ${v.name}`}
@@ -592,9 +590,9 @@ export function Admin() {
                           )
                         }
                       />
-                    ))}
-                  </>
-                ) : section === "promotions" ? (
+                    ))}</div>
+<div className="form-grid visual-block" data-editor-block="appearance" hidden={active!=="appearance"}><fieldset className="span-two"><legend>Frases destacadas de este producto</legend>{productHighlights(edit.highlights).map((line,i)=><label key={i}>Frase {i+1}<input maxLength={200} value={line} onChange={e=>update("highlights",productHighlights(edit.highlights).map((value,n)=>n===i?e.target.value:value))} /></label>)}<p>Puedes dejar una frase vacía para ocultarla.</p></fieldset></div>
+<div className="form-grid visual-block" data-editor-block="reviews" hidden={active!=="reviews"}><ProductReviewsEditor productId={string(edit,"id")} uploading={uploading} onBusy={setUploading} value={(edit.pageContent as ProductPageContent).reviews} onChange={reviews=>update("pageContent",{...(edit.pageContent as ProductPageContent),reviews})}/></div><ProductPageEditor activeSection={active} productId={string(edit,"id")} value={edit.pageContent as ProductPageContent} onChange={v=>update("pageContent",v)} uploading={uploading} onBusy={setUploading}/></>}</ProductVisualEditor>) : section === "promotions" ? (
                   <>
                     {[
                       ["code", "Código"],
@@ -648,7 +646,7 @@ export function Admin() {
                     />
                   </>
                 )}
-                {["products", "collections"].includes(section) && (
+                {section === "collections" && (
                   <label>
                     Categoría
                     <select
@@ -666,7 +664,7 @@ export function Admin() {
                     </select>
                   </label>
                 )}
-                {section !== "promotions" && (
+                {section !== "promotions" && section !== "products" && (
                   <Field
                     label="Posición"
                     type="number"
