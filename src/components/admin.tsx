@@ -1,4 +1,5 @@
 "use client";
+import { VisualReviewsEditor } from "./visual-reviews-editor";
 import { ProductVisualEditor } from "./product-visual-editor";
 import { ProductImageUploader } from "@/components/product-image-uploader";
 import { visibilityControls, parseVisibility } from "@/lib/storefront-visibility";
@@ -592,7 +593,7 @@ export function Admin() {
                       />
                     ))}</div>
 <div className="form-grid visual-block" data-editor-block="appearance" hidden={active!=="appearance"}><fieldset className="span-two"><legend>Frases destacadas de este producto</legend>{productHighlights(edit.highlights).map((line,i)=><label key={i}>Frase {i+1}<input maxLength={200} value={line} onChange={e=>update("highlights",productHighlights(edit.highlights).map((value,n)=>n===i?e.target.value:value))} /></label>)}<p>Puedes dejar una frase vacía para ocultarla.</p></fieldset></div>
-<div className="form-grid visual-block" data-editor-block="reviews" hidden={active!=="reviews"}><ProductReviewsEditor productId={string(edit,"id")} uploading={uploading} onBusy={setUploading} value={(edit.pageContent as ProductPageContent).reviews} onChange={reviews=>update("pageContent",{...(edit.pageContent as ProductPageContent),reviews})}/></div><ProductPageEditor activeSection={active} productId={string(edit,"id")} value={edit.pageContent as ProductPageContent} onChange={v=>update("pageContent",v)} uploading={uploading} onBusy={setUploading}/></>}</ProductVisualEditor>) : section === "promotions" ? (
+<div className="form-grid visual-block" data-editor-block="reviews" hidden={active!=="reviews"}><ProductReviewsEditor productId={string(edit,"id")} uploading={uploading} onBusy={setUploading} value={(edit.pageContent as ProductPageContent).reviews} onChange={reviews=>update("pageContent",{...(edit.pageContent as ProductPageContent),reviews})}/></div><div data-editor-block="visualReviews" hidden={active!=="visualReviews"}><VisualReviewsEditor productId={string(edit,"id")} value={edit.pageContent as ProductPageContent} onChange={v=>update("pageContent",v)} uploading={uploading} onBusy={setUploading}/></div><ProductPageEditor activeSection={active} productId={string(edit,"id")} value={edit.pageContent as ProductPageContent} onChange={v=>update("pageContent",v)} uploading={uploading} onBusy={setUploading}/></>}</ProductVisualEditor>) : section === "promotions" ? (
                   <>
                     {[
                       ["code", "Código"],

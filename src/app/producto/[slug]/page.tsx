@@ -1,3 +1,4 @@
+import { VisualReviews } from "@/components/visual-reviews";
 import { BuyerAvatars } from "@/components/buyer-avatars";
 import { ProductPageSections } from "@/components/product-page-sections";
 import { productPageContent } from "@/lib/product-page-content";
@@ -90,6 +91,7 @@ export default async function ProductPage({
           </p>
         </div>
       </div>
+      <VisualReviews content={productPageContent(p.pageContent)} productId={p.id} image={images[0]||""} price={Number(p.salePrice)} />
       <ProductPageSections content={productPageContent(p.pageContent)} productId={p.id} name={p.name} image={images[0]??""} email={settings.contactEmail||"cristianjairjob@gmail.com"} whatsapp={whatsapp}/>
     </div></div>
   );
