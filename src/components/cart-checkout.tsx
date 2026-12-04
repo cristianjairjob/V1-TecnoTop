@@ -171,7 +171,7 @@ export function CartCheckout({
         {checkout ? (
           <form id="checkout-form" className="checkout-form" onSubmit={submit}>
             <StockAlert stock={quote?.lines.map(l=>l.displayStock).filter(n=>n>0).sort((a,b)=>a-b)[0] ?? 0} />
-            <CheckoutTimer />
+            <CheckoutTimer floatingEnabled={false} />
             <h2>¿Dónde recibes tu pedido?</h2>
             <p>Completa tus datos. Solo pagarás cuando recibas la compra.</p>
             <div className="form-grid">
