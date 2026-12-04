@@ -20,6 +20,7 @@ export function splitTelegramMessage(text: string, reference: string) {
     else current += (current ? "\n" : "") + line;
   }
   if (current) chunks.push(current);
+  if (chunks.length === 1 && /^(🛒 NUEVA COMPRA|🧪 PEDIDO DE PRUEBA)/u.test(text)) return chunks;
   return chunks.map((chunk, index) => `${reference} · Parte ${index + 1}/${chunks.length}\n\n${chunk}`);
 }
 export function orderTelegramMessage(order: {
@@ -30,21 +31,33 @@ export function orderTelegramMessage(order: {
   const a = object(order.address), delivery = object(a.delivery), buyer = object(a.buyer), pricing = object(order.pricingSnapshot);
   const date = new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", dateStyle: "long", timeStyle: "short" }).format(order.createdAt);
   const phone = String(buyer.phone ?? order.customer.phone);
-  const lines = [pricing.isTest === true ? "🧪 PEDIDO DE PRUEBA — TECNOTOP · NO DESPACHAR" : "🛒 NUEVA COMPRA — TECNOTOP", "", "PEDIDO:", order.number, date, "", "DATOS DEL CLIENTE:",
-    `Nombres: ${buyer.firstName ?? order.customer.firstName ?? order.customer.name}`, `Apellidos: ${buyer.lastName ?? order.customer.lastName ?? "Sin registrar"}`,
-    `Celular: ${phone}`, `Correo: ${buyer.email || order.customer.email || "NO ESPECIFICADO"}`, "", "DIRECCIÓN:",
-    `Departamento: ${a.state}`, `Ciudad: ${a.city}`, `Dirección: ${a.address}`, `Información para transportadora: ${a.complement || "SIN INFORMACIÓN"}`,
-    "", "NOTAS DE ENTREGA:", String(delivery.additionalNotes || "SIN NOTAS"),
-    `Fecha solicitada: ${delivery.requestedDate ? formatDeliveryDate(String(delivery.requestedDate)) : "NO ESPECIFICADA"}`, "Fecha sujeta a confirmación de la transportadora.", "", "PRODUCTOS:"];
+  const firstName = buyer.firstName ?? order.customer.firstName;
+  const lastName = buyer.lastName ?? order.customer.lastName;
+  const name = [firstName,lastName].filter(Boolean).join(" ").trim() || order.customer.name;
+  const lines = [pricing.isTest === true ? "🧪 PEDIDO DE PRUEBA — TECNOTOP · NO DESPACHAR" : "🛒 NUEVA COMPRA — TECNOTOP",
+    "", "🧾 PEDIDO: " + order.number, date, "", "👤 CLIENTE", name, "", "Teléfono: " + phone,
+    "Correo: " + (buyer.email || order.customer.email || "NO ESPECIFICADO"), "", "📍 CIUDAD / DEPARTAMENTO",
+    [a.city,a.state].filter(Boolean).join(" / "), "", "🏠 DIRECCIÓN", String(a.address || "SIN DIRECCIÓN"),
+    "", "REFERENCIA PARA TRANSPORTADORA", String(a.complement || delivery.reference || "SIN INFORMACIÓN")];
+  if (delivery.establishment) lines.push("", "Local / establecimiento: " + String(delivery.establishment));
+  if (delivery.additionalNotes) lines.push("", "📝 NOTAS DE ENTREGA", String(delivery.additionalNotes));
+  if (delivery.requestedDate) lines.push("", "📅 Fecha solicitada: " + formatDeliveryDate(String(delivery.requestedDate)));
+  lines.push("", "🛍️ PRODUCTOS", "");
+  let unit = 0;
   for (const item of order.items) {
     const snapshot = object(item.snapshot);
-    lines.push(item.name, `Variante: ${snapshot.variant || "Única"}`, `Promoción: ${snapshot.offer || "Individual"}`, `Cantidad: ${item.quantity}`,
-      `Colores por unidad: ${Array.isArray(snapshot.colors) && snapshot.colors.length ? snapshot.colors.join(", ") : "No aplica"}`,
-      `Precio unitario final: ${money(Number(item.unitPrice))}`, `Subtotal producto: ${money(Number(item.unitPrice) * item.quantity)}`, "");
+    const colors = Array.isArray(snapshot.colors) ? snapshot.colors : [];
+    for (let index = 0; index < item.quantity; index++) {
+      lines.push("Unidad " + (++unit) + ": " + item.name);
+      if (colors[index]) lines.push("Color: " + String(colors[index]));
+      const variant = String(snapshot.variant || "").trim();
+      if (variant && !/^única$/i.test(variant) && !/^unica$/i.test(variant)) lines.push("Variante: " + variant);
+      if (snapshot.offer) lines.push("Promoción: " + String(snapshot.offer));
+      lines.push("");
+    }
   }
-  lines.push("RESUMEN ECONÓMICO:", `Subtotal antes de descuentos: ${money(Number(pricing.baseSubtotal ?? order.subtotal))}`,
-    `Descuentos: ${money(Number(pricing.savings ?? order.discount))}`, `Cupón: ${order.promotionCode || "NO APLICA"}`,
-    `Envío: ${Number(order.shipping) === 0 ? "GRATIS" : money(Number(order.shipping))}`, `Total contraentrega: ${money(Number(order.total))}`,
-    "", "MÉTODO DE PAGO: CONTRAENTREGA", "ESTADO: PENDIENTE DE GESTIÓN", "", "💬 CONTACTAR CLIENTE POR WHATSAPP", whatsappUrl(phone) || "Número sin enlace válido");
+  const thanks = "¡Hola " + name + "! 🛍️ Queremos agradecerte de corazón por realizar tu pedido con nosotros 🙌✨.\n\n\nYa recibimos tu orden y nuestro equipo empezará a alistarla con mucho cuidado para despacharla lo más pronto posible. Te iremos avisando por este medio cada avance de tu envío para que estés muy pendiente.\n\n\n¡Muchas gracias por elegir y confiar en TecnoTop! 🚀";
+  const link = whatsappUrl(phone);
+  lines.push("💰 TOTAL DEL PEDIDO · CONTRAENTREGA", money(Number(order.total)), "", "💬 CONTACTAR CLIENTE POR WHATSAPP", link ? link + "?text=" + encodeURIComponent(thanks) : "Número sin enlace válido");
   return lines.join("\n");
 }
