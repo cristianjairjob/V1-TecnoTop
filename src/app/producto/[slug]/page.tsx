@@ -76,6 +76,11 @@ export default async function ProductPage({
               })),
             }}
           />
+        </div>
+      </div>
+      <VisualReviews content={productPageContent(p.pageContent)} productId={p.id} image={images[0]||""} price={Number(p.salePrice)} />
+      <div className="product-detail product-post-offers">
+        <div className="product-information">
           <div className="purchase-support">
             <div className="purchase-trust-grid">
               <div><span className="trust-icon"><Truck /></span><strong>Envíos a Colombia</strong><small>Gratis para ti</small></div>
@@ -91,7 +96,7 @@ export default async function ProductPage({
           </p>
         </div>
       </div>
-      <VisualReviews content={productPageContent(p.pageContent)} productId={p.id} image={images[0]||""} price={Number(p.salePrice)} />
+
       <ProductPageSections content={productPageContent(p.pageContent)} productId={p.id} name={p.name} image={images[0]??""} email={settings.contactEmail||"cristianjairjob@gmail.com"} whatsapp={whatsapp}/>
     </div></div>
   );
