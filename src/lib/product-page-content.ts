@@ -6,7 +6,7 @@ const image = z.union([z.literal(""), z.url().refine(s=>s.startsWith("https://")
 const heading = { visible: z.boolean(), eyebrow: short, title: short };
 export const sectionKeys = ["technical", "comparison", "purchase", "footer"] as const;
 export const pageContentSchema = z.object({
-  visualReviews: z.array(z.object({author:z.string().trim().min(1).max(100),country:z.string().max(80),text:z.string().trim().min(1).max(2500),rating:z.number().int().min(1).max(5),image,photo:image,visible:z.boolean()})).max(50).default([]),
+  visualReviews: z.array(z.object({author:z.string().trim().min(1).max(100),country:z.string().max(80),text:z.string().trim().min(1).max(2500),rating:z.number().int().min(1).max(5),image,photo:image,photoY:z.number().min(0).max(100).optional(),visible:z.boolean()})).max(50).default([]),
   visualReviewsTitle: short.default("Más de 1.000 colombianos ya los tienen"),
   visualReviewsSummary: short.default("★★★★★ 4,8 · 2.345 reseñas verificadas en la tienda"),
   reviews: z.array(z.object({author:z.string().trim().min(1).max(100),text:z.string().trim().min(1).max(2500),rating:z.number().int().min(1).max(5),photo:image.optional(),photoX:z.number().min(0).max(100).optional(),photoY:z.number().min(0).max(100).optional()})).max(50).default([]),

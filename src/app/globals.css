@@ -2596,3 +2596,5 @@ body:has(.product-custom-footer) .site-footer { display:none; }
 .image-lightbox-thumbnails button { padding:3px; flex:0 0 60px; }
 .image-lightbox-thumbnails button[aria-pressed=true] { border-color:#42c7ff; box-shadow:0 0 0 2px #42c7ff; }
 .image-lightbox-thumbnails img { width:52px; height:52px; object-fit:contain; display:block; }
+
+.visual-review-author > div { min-width:0; flex:1; }
