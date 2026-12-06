@@ -2641,3 +2641,32 @@ body:has(.product-custom-footer) .site-footer { display:none; }
 @media(prefers-reduced-motion:reduce) {
  :is(.product-page .purchase-card .product-offers,.checkout-product-choice .checkout-offers) label:is(.pair-offer,.pair)::after { animation:none!important; }
 }
+
+/* Product combo states: stable cards, blue alternatives, restrained fire pair. */
+.product-page .purchase-card .product-offers > label {
+ animation:none!important; transform:none!important; transition:background-color .2s,border-color .2s,box-shadow .2s;
+}
+.product-page .purchase-card .product-offers > label.pair-offer:not(.selected) {
+ border-color:#bb792b; background:linear-gradient(120deg,#24251f,#0f172a); box-shadow:none;
+}
+.product-page .purchase-card .product-offers > label.pair-offer:not(.selected)::after { opacity:.4; }
+.product-page .purchase-card .product-offers > label.pair-offer::after {
+ animation:offer-fire-beam 4s linear infinite!important; transform:none!important; box-shadow:none;
+}
+.product-page .purchase-card .product-offers > label:not(.pair-offer) { --combo-glow:#238dff; }
+.product-page .purchase-card .product-offers > label:not(.pair-offer)::after {
+ animation:none!important; opacity:0; box-shadow:none;
+}
+.product-page .purchase-card .product-offers > label:not(.pair-offer).selected {
+ border-color:#238dff; background:linear-gradient(120deg,#123b65,#10243e); box-shadow:0 0 0 2px #238dff33;
+}
+.product-page .purchase-card .product-offers > label:not(.pair-offer) .offer-badge,
+.product-page .purchase-card .product-offers > label:not(.pair-offer) > input[type=radio]:checked {
+ background:linear-gradient(120deg,#1265ce,#238dff); color:#fff; box-shadow:0 2px 8px #238dff33;
+}
+.product-page .purchase-card .product-offers > label:not(.pair-offer) > input[type=radio]:checked::before { color:#fff; }
+.product-page .purchase-card .product-offers > label:not(.pair-offer) > input[type=radio]:focus-visible { outline-color:#238dff!important; }
+@media(prefers-reduced-motion:reduce) {
+ .product-page .purchase-card .product-offers > label.pair-offer::after { animation:none!important; }
+ .product-page .purchase-card .product-offers > label { transition:none; }
+}
