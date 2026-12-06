@@ -163,7 +163,7 @@ test("checkout confirms an existing idempotent order even when Meta database fai
   configure(); process.env.CHECKOUT_ENABLED = "true"; process.env.TELEGRAM_NOTIFICATIONS_ENABLED = "true";
   process.env.DATABASE_URL = "mysql://mock:mock@localhost/mock";
   const c = context();
-  const input = checkoutSchema.parse({ firstName: "Ana", lastName: "Cruz", phone: "3041234567", email: "", state: "BOGOTÁ, D.C.", city: "BOGOTÁ, D.C.", address: "Calle 12 # 15-30", complement: "Casa", additionalNotes: "", requestedDate: "", items: [{ productId: "p", quantity: 1 }], promotionCode: "", idempotencyKey: c.event_id, consent: true });
+  const input = checkoutSchema.parse({ firstName: "Ana", lastName: "Cruz", phone: "3041234567", email: "", state: "BOGOTÁ, D.C.", city: "BOGOTÁ, D.C.", address: "Calle 12 # 15-30", complement: "Casa", additionalNotes: "", requestedDate: "", items: [{ productId: "p", quantity: 1 }], promotionCode: "", idempotencyKey: c.event_id, consent: true, receiptCommitment: true });
   const { idempotencyKey, ...canonical } = input;
   const order = { id: "order1", idempotencyKey, requestHash: metaHash(JSON.stringify(canonical)), number: "TT-existing", status: "PENDIENTE", createdAt: new Date(), total: 99900, address: { buyer: input, state: input.state, city: input.city } };
   stub(db.siteSetting, "findUnique", async ({ where }: { where: { key: string } }) => {

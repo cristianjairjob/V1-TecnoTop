@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { LocationCombobox } from "./location-combobox";
-import { isBusinessDay } from "@/lib/business-days";
+
 import { StockAlert } from "./stock-alert";
 import { CheckoutTimer } from "./checkout-timer";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { useCart, type CartLine } from "./cart-provider";
 import { money } from "@/lib/catalog-format";
-import { minimumDeliveryDate, formatDeliveryDate } from "@/lib/delivery";
+
 import { checkoutSchema } from "@/lib/validation";
 import { departments, citiesForDepartment } from "@/lib/colombia-locations";
 import { directCheckoutUrl } from "@/lib/direct-checkout";
@@ -47,7 +47,7 @@ export function CartCheckout({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [quoting, setQuoting] = useState(true);
-  const [requestedDate, setRequestedDate] = useState("");
+
   const [department, setDepartment] = useState("");
   const [city, setCity] = useState("");
   const advertisingConsent = useSyncExternalStore(subscribeMetaConsent, metaConsent, () => "");
@@ -117,6 +117,7 @@ export function CartCheckout({
       items: JSON.parse(serialized),
       promotionCode: applied,
       consent: fields.consent === "on",
+      receiptCommitment: fields.receiptCommitment === "on",
     };
     const signature = JSON.stringify(body);
     let key = crypto.randomUUID();
@@ -241,18 +242,6 @@ export function CartCheckout({
                 Notas adicionales (opcional)
                 <textarea name="additionalNotes" maxLength={1000} rows={3} placeholder="Escribe aquí cualquier indicación adicional para la entrega." />
               </label>
-              <label className="span-two delivery-date-box">
-                Fecha solicitada de entrega (opcional)
-                <span>Este es el día que tengas disponible para recibir el pedido.</span>
-                <input name="requestedDate" type="date" lang="es-CO"
-                  min={minimumDeliveryDate()} max="9999-12-31" value={requestedDate}
-                  onChange={(event) => { const value=event.target.value; if(value && (!isBusinessDay(value) || value < minimumDeliveryDate())) { event.target.setCustomValidity("Elige un día hábil a partir de la fecha mínima, sin sábados, domingos ni festivos."); } else event.target.setCustomValidity(""); setRequestedDate(value); }}
-                  aria-describedby="delivery-date-help delivery-date-preview" />
-                <span id="delivery-date-preview" aria-live="polite">
-                  {requestedDate ? "Fecha solicitada: " + formatDeliveryDate(requestedDate) : "Formato: DD/MM/YYYY"}
-                </span>
-                <span id="delivery-date-help">Puedes elegir una fecha a partir de {formatDeliveryDate(minimumDeliveryDate())}, después de 5 días hábiles (sin sábados, domingos ni festivos), debido al tiempo de entrega de la transportadora. La fecha solicitada está sujeta a disponibilidad y confirmación de la transportadora.</span>
-              </label>
             </div>
             <h3>Método de envío y pago</h3>
             <div className="selected-method checkout-shipping-highlight">
@@ -321,7 +310,7 @@ export function CartCheckout({
             {line && <fieldset className="checkout-offers"><legend>Elige tu promoción</legend>
               {line.offers.map((offer) => <label key={offer.quantity} className={`${item.quantity === offer.quantity ? "selected" : ""} ${offer.quantity === 2 ? "pair" : ""}`}>
                 <input type="radio" name={`checkout-offer-${item.productId}-${item.variantId || "base"}`} checked={item.quantity === offer.quantity} disabled={!offer.available || busy} onChange={() => setItems(items.map((current, n) => n === index ? { ...current, quantity: offer.quantity, unitColors: Array.from({length:offer.quantity},(_,i)=>current.unitColors?.[i]??"") } : current))} />
-                <span><strong>{offer.quantity === 1 ? "Individual · 1 unidad" : offer.quantity === 2 ? "Combo pareja · 2 unidades" : "Combo familiar · 3 unidades"}</strong><small>ENVÍO GRATIS · PAGO CONTRAENTREGA</small>{offer.quantity === 2 && line.pairBestSeller && <em>EL MÁS COMPRADO</em>}</span>
+                <span><strong>{offer.quantity === 1 ? "Individual · 1 unidad" : offer.quantity === 2 ? "Combo pareja · 2 unidades" : "Combo familiar · 3 unidades"}</strong><small>ENVÍO GRATIS · PAGO CONTRAENTREGA</small>{offer.quantity === 2 && line.pairBestSeller && <em>🔥 EL MÁS COMPRADO</em>}</span>
                 <b>{money(offer.total)}</b>
               </label>)}
             </fieldset>}
@@ -375,6 +364,7 @@ export function CartCheckout({
         )}
         {checkout ? (
           <>
+            <label className="receipt-commitment"><input type="checkbox" name="receiptCommitment" form="checkout-form" required /><span><strong>ME COMPROMETO A RECIBIR MI PEDIDO Y CONFIRMARÉ EL RECIBIDO POR WHATSAPP</strong><small>Cuando recibas tu pedido, confírmanos la recepción por WhatsApp.</small></span></label>
             <button
               className="button full"
               form="checkout-form"

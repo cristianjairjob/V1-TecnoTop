@@ -2598,3 +2598,46 @@ body:has(.product-custom-footer) .site-footer { display:none; }
 .image-lightbox-thumbnails img { width:52px; height:52px; object-fit:contain; display:block; }
 
 .visual-review-author > div { min-width:0; flex:1; }
+/* Fire accents, confined to the card perimeter and below floating labels. */
+@property --offer-beam-angle { syntax:'<angle>'; initial-value:0deg; inherits:false; }
+@keyframes offer-fire-beam { to { --offer-beam-angle:360deg; } }
+:is(.product-page .purchase-card .product-offers,.checkout-product-choice .checkout-offers) label { --combo-glow:#ff9900; }
+:is(.product-page .purchase-card .product-offers,.checkout-product-choice .checkout-offers) label:is(.pair-offer,.pair) {
+ border-color:#ff9900; background:linear-gradient(120deg,#302719,#0f172a); color:#fff3db;
+ box-shadow:0 0 12px #ff550033; animation:none; transform:none; isolation:isolate;
+}
+:is(.product-page .purchase-card .product-offers,.checkout-product-choice .checkout-offers) label:is(.pair-offer,.pair).selected {
+ background:linear-gradient(120deg,rgba(255,115,0,.16),rgba(15,23,42,.95)),#0f172a;
+ border-color:#ffd60a; box-shadow:0 0 20px #ff990066;
+}
+:is(.product-page .purchase-card .product-offers,.checkout-product-choice .checkout-offers) label:is(.pair-offer,.pair)::after {
+ content:''; position:absolute; inset:-2px; border:0; border-radius:inherit; padding:2px; z-index:0; pointer-events:none;
+ background:conic-gradient(from var(--offer-beam-angle),#ff550044 0deg,#ff990066 245deg,#ff9900 300deg,#fff9bd 330deg,#ffd60a 345deg,#ff550044 360deg);
+ -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0); -webkit-mask-composite:xor; mask-composite:exclude;
+ opacity:.7; box-shadow:none; animation:offer-fire-beam 3s linear infinite;
+}
+:is(.product-page .purchase-card .product-offers,.checkout-product-choice .checkout-offers) label:is(.pair-offer,.pair).selected::after { opacity:1; }
+.product-page .purchase-card .product-offers label .offer-badge,
+.checkout-product-choice .checkout-offers label em {
+ background:linear-gradient(110deg,#ff5500,#ff9900,#ffd60a); color:#111827; box-shadow:0 3px 12px #ff550044; z-index:4;
+}
+.checkout-product-choice .checkout-offers label.pair b { color:#fff3db; }
+.checkout-product-choice .checkout-offers label.pair small { color:#a7edb8; }
+:is(.product-page .purchase-card .product-offers,.checkout-product-choice .checkout-offers) label > input[type=radio] {
+ appearance:none; -webkit-appearance:none; width:22px; height:22px; min-width:22px; flex:0 0 22px; padding:0; margin:0;
+ border:1.5px solid #8b98a5; border-radius:50%; background:transparent; box-shadow:none; outline:none; position:relative; z-index:1;
+}
+:is(.product-page .purchase-card .product-offers,.checkout-product-choice .checkout-offers) label > input[type=radio]:checked {
+ border-color:transparent; border-radius:7px; background:linear-gradient(135deg,#ff5500,#ff9900,#ffd60a); box-shadow:0 2px 8px #ff990044;
+}
+:is(.product-page .purchase-card .product-offers,.checkout-product-choice .checkout-offers) label > input[type=radio]:checked::before {
+ content:'✓'; display:block; text-align:center; line-height:19px; font-size:17px; font-weight:900; color:#111827;
+}
+:is(.product-offers,.checkout-offers) input[type=radio]:focus-visible { outline:2px solid #ff9900!important; outline-offset:3px; }
+.receipt-commitment { display:flex; align-items:flex-start; gap:12px; padding:16px; margin:18px 0 14px; border:2px solid #dc2626; border-radius:12px; background:#fff4f2; }
+.receipt-commitment input { flex:0 0 22px; width:22px; height:22px; margin-top:3px; accent-color:#dc2626; }
+.receipt-commitment strong { display:block; color:#b91c1c; font-size:clamp(16px,2vw,19px); line-height:1.4; overflow-wrap:anywhere; }
+.receipt-commitment small { display:block; color:#7f1d1d; font-size:13px; line-height:1.5; margin-top:8px; }
+@media(prefers-reduced-motion:reduce) {
+ :is(.product-page .purchase-card .product-offers,.checkout-product-choice .checkout-offers) label:is(.pair-offer,.pair)::after { animation:none!important; }
+}

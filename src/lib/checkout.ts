@@ -183,7 +183,7 @@ export async function checkout(input: z.infer<typeof checkoutSchema>) {
             promotionCode: q.promotion?.code,
             privacyVersion: "v5-telegram",
             paymentMethod: "CONTRAENTREGA",
-            pricingSnapshot: { isTest, baseSubtotal: q.baseSubtotal + input.items.reduce((n,i)=>n+i.quantity,0)*30000, savings: q.savings + input.items.reduce((n,i)=>n+i.quantity,0)*30000, productBaseSubtotal:q.baseSubtotal, productSavings:q.savings, shippingSavings:input.items.reduce((n,i)=>n+i.quantity,0)*30000 },
+            pricingSnapshot: { receiptCommitment: input.receiptCommitment, isTest, baseSubtotal: q.baseSubtotal + input.items.reduce((n,i)=>n+i.quantity,0)*30000, savings: q.savings + input.items.reduce((n,i)=>n+i.quantity,0)*30000, productBaseSubtotal:q.baseSubtotal, productSavings:q.savings, shippingSavings:input.items.reduce((n,i)=>n+i.quantity,0)*30000 },
             items: {
               create: q.lines.flatMap((l) => allocateUnitPrices(l.effectiveTotal, l.quantity).map((part) => ({
                 productId: l.product.id,

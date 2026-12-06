@@ -14,7 +14,7 @@ const valid = () => ({
   address: "Calle 10 número 20-30", complement: "Barrio Centro, apartamento 201",
   additionalNotes: "Frente al parque",
   requestedDate: minimumDeliveryDate(), items: [{ productId: "product-test", quantity: 1 }],
-  idempotencyKey: "445cc966-89e8-4fc5-9664-d8abac4fdaaa", consent: true as const,
+  idempotencyKey: "445cc966-89e8-4fc5-9664-d8abac4fdaaa", consent: true as const, receiptCommitment: true as const,
 });
 const originalEnv = { ...process.env };
 const restoreStubs: (() => void)[] = [];
@@ -203,4 +203,11 @@ test("colores con precios distintos suman sus precios salvo combo configurado", 
  assert.equal((await quote(items)).total,220);
  product.combo2Price=180;
  assert.equal((await quote(items)).total,180);
+});
+
+test("checkout requires explicit receipt commitment and accepts no delivery date", () => {
+  const body = { ...valid(), requestedDate: undefined };
+  assert.equal(checkoutSchema.safeParse(body).success, true);
+  assert.equal(checkoutSchema.safeParse({ ...body, receiptCommitment: false }).success, false);
+  assert.equal(checkoutSchema.safeParse({ ...body, receiptCommitment: undefined }).success, false);
 });

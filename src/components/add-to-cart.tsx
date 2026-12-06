@@ -30,6 +30,14 @@ export function AddToCart({
   };
 }) {
   const router = useRouter();
+  const purchaseAction = useRef<HTMLDivElement>(null);
+  function highlightPurchase() {
+    const target = purchaseAction.current;
+    if (!target) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    target.scrollIntoView({ behavior: reduced ? "instant" : "smooth", block: "center" });
+    if (!reduced) target.animate([{ boxShadow: "0 0 0 0 #ff990000" }, { boxShadow: "0 0 28px 8px #ff990088" }, { boxShadow: "0 0 0 0 #ff990000" }], { duration: 1000 });
+  }
   const combos = useRef<HTMLFieldSetElement>(null);
   const [showBuyJump, setShowBuyJump] = useState(false);
   useEffect(() => {
@@ -67,19 +75,23 @@ export function AddToCart({
           const comparison = (previousPrice || price) * count;
           const savings = Math.max(0, Math.round((comparison - total) * 100) / 100);
           return <label key={count} className={`${quantity === count ? "selected" : ""} ${count === 2 ? "pair-offer" : ""}`}>
-          <input type="radio" name={`quantity-${product.id}`} checked={quantity === count} disabled={stock < count} onChange={() => {setQuantity(count); setMessage("");}} />
+          <input type="radio" name={`quantity-${product.id}`} checked={quantity === count} disabled={stock < count} onChange={() => {setQuantity(count); setMessage(""); highlightPurchase();}} />
           <span className="offer-description"><strong>{product.comboNames?.[count-1] || ["Individual","Combo pareja","Combo familiar"][count-1]} · {count} {count===1?"unidad":"unidades"}</strong><small><span className="offer-free-shipping"><Truck size={13} /> ENVÍO GRATIS · PAGO CONTRAENTREGA</span>{savings > 0 && <em>Ahorras {money(savings)}</em>}</small></span>
           <span className="offer-price"><b>{money(total)}</b>{count > 1 && <small>{money(total / count)} c/u</small>}{savings > 0 && <del>{money(comparison)}</del>}</span>
           {count === 2 ? <span className="offer-badge pair-popular-badge"><Flame size={17} /> {product.pairBestSeller ? "EL MÁS COMPRADO" : "COMBO DESTACADO"}</span> : quantity === count && <span className="offer-badge"><Check size={12} /> SELECCIONADO</span>}
         </label>;})}
       </fieldset>
+      <div className="purchase-quantity-after-combos" style={{ marginTop: 20, marginBottom: 16 }}>
+      <label className="purchase-custom-quantity">Cantidad<input type="number" aria-label="Cantidad" value={quantity} min={1} max={Math.min(stock, 20)} onChange={(e) => {setQuantity(Math.max(1, Math.min(20, Math.trunc(Number(e.target.value)) || 1))); setMessage("");}} /></label>
+      {(product.combo2Price || product.combo3Price) && <p className="combo-quantity-note">Los combos aplican a 2 o 3 unidades. Si hay colores disponibles, podrás elegir uno para cada unidad en el formulario.</p>}
+      </div>
       {!product.hasColors && product.variants.length > 0 && (
         <fieldset className="product-variants"><legend>VARIANTE <span>— {v?.name || "Elige tu opción"}</span></legend>
           {product.variants.map((variant) => <button type="button" key={variant.id} aria-pressed={variantId === variant.id} disabled={variant.stock < 1} onClick={() => { setVariantId(variant.id); setQuantity(1); setMessage(""); }}>{variant.name}{variant.stock < 1 ? " · Agotado" : ""}</button>)}
         </fieldset>
       )}
       <div className="purchase-delivery-note free-shipping-banner"><Truck size={28} /><span><strong>¡ENVÍO GRATIS!</strong><strong>¡PAGO CONTRAENTREGA!</strong><small>A toda Colombia · Pagas al recibir</small></span></div>
-      <div className="buy-actions">
+      <div className="buy-actions" ref={purchaseAction}>
         <button
           className="button"
           onClick={add}
@@ -97,10 +109,6 @@ export function AddToCart({
           <Link href="/politicas">Consulta las condiciones de garantía →</Link>
         </div>
       </section>
-      <div className="purchase-quantity-after-warranty" style={{ marginTop: 20, marginBottom: 16 }}>
-      <label className="purchase-custom-quantity">Cantidad<input type="number" aria-label="Cantidad" value={quantity} min={1} max={Math.min(stock, 20)} onChange={(e) => {setQuantity(Math.max(1, Math.min(20, Math.trunc(Number(e.target.value)) || 1))); setMessage("");}} /></label>
-      {(product.combo2Price || product.combo3Price) && <p className="combo-quantity-note">Los combos aplican a 2 o 3 unidades. Si hay colores disponibles, podrás elegir uno para cada unidad en el formulario.</p>}
-      </div>
       <p className="shipping-note">
         <Check size={15} /> Revisa tu selección en el siguiente paso
       </p>

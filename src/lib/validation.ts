@@ -35,6 +35,7 @@ export const checkoutSchema = z.object({
   promotionCode: z.string().max(50).default(""),
   idempotencyKey: z.uuid(),
   consent: z.literal(true),
+  receiptCommitment: z.literal(true, { error: "Debes aceptar el compromiso de recibir y confirmar tu pedido por WhatsApp." }),
 }).refine((input) => isColombiaLocation(input.state, input.city), {
   path: ["city"], message: "Selecciona una ciudad o municipio del departamento indicado.",
 });
