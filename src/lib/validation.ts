@@ -24,6 +24,7 @@ export const checkoutSchema = z.object({
   firstName: z.string().trim().min(1, "Los nombres son obligatorios.").max(80),
   lastName: z.string().trim().min(1, "Los apellidos son obligatorios.").max(80),
   phone: phoneSchema,
+  phoneConfirmation: phoneSchema,
   email: optionalEmailSchema,
   state: z.string().trim().min(2).max(80),
   city: z.string().trim().min(2).max(80),
@@ -36,6 +37,8 @@ export const checkoutSchema = z.object({
   idempotencyKey: z.uuid(),
   consent: z.literal(true),
   receiptCommitment: z.literal(true, { error: "Debes aceptar el compromiso de recibir y confirmar tu pedido por WhatsApp." }),
+}).refine(input => normalizedPhone(input.phone) === normalizedPhone(input.phoneConfirmation), {
+  path: ["phoneConfirmation"], message: "No coincide",
 }).refine((input) => isColombiaLocation(input.state, input.city), {
   path: ["city"], message: "Selecciona una ciudad o municipio del departamento indicado.",
 });

@@ -2670,3 +2670,8 @@ body:has(.product-custom-footer) .site-footer { display:none; }
  .product-page .purchase-card .product-offers > label.pair-offer::after { animation:none!important; }
  .product-page .purchase-card .product-offers > label { transition:none; }
 }
+.checkout-whatsapp-fields { display:grid; gap:10px; min-width:0; }
+.checkout-whatsapp-fields > small { font-size:13px; line-height:1.5; color:#35526c; }
+.checkout-whatsapp-fields .has-error { color:#b91c1c; }
+.checkout-whatsapp-fields .has-error input { border:2px solid #ef4444; background:#fff1f2; }
+.checkout-whatsapp-fields .has-error span { color:#b91c1c; font-size:14px; font-weight:700; }

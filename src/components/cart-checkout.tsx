@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { cleanWhatsAppInput } from "@/lib/whatsapp";
 import { LocationCombobox } from "./location-combobox";
 
 import { StockAlert } from "./stock-alert";
@@ -41,6 +42,14 @@ export function CartCheckout({
   const [purchaseItems, setPurchaseItems] = useState(directItems ?? []);
   const items = directItems ? purchaseItems : cart.items;
   const router = useRouter();
+  const [phone, setPhone] = useState("");
+  const [phoneConfirmation, setPhoneConfirmation] = useState("");
+  const [attempted, setAttempted] = useState(false);
+  const confirmationRef = useRef<HTMLInputElement>(null);
+  const mismatch = phone !== phoneConfirmation && (Boolean(phone && phoneConfirmation) || attempted);
+  useEffect(() => {
+    confirmationRef.current?.setCustomValidity(phoneConfirmation && phone !== phoneConfirmation ? "No coincide" : "");
+  }, [phone, phoneConfirmation]);
   const [coupon, setCoupon] = useState("");
   const [applied, setApplied] = useState("");
   const [quote, setQuote] = useState<Quote | null>(null);
@@ -108,6 +117,7 @@ export function CartCheckout({
   }, [serialized, applied]);
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setAttempted(true);
     if (busy || !quote || quoting) return;
     setBusy(true);
     setError("");
@@ -170,7 +180,7 @@ export function CartCheckout({
     <div className="checkout-grid">
       <div>
         {checkout ? (
-          <form id="checkout-form" className="checkout-form" onSubmit={submit}>
+          <form id="checkout-form" className="checkout-form" onSubmit={submit} onInvalidCapture={() => setAttempted(true)}>
             <StockAlert stock={quote?.lines.map(l=>l.displayStock).filter(n=>n>0).sort((a,b)=>a-b)[0] ?? 0} />
             <CheckoutTimer floatingEnabled={false} />
             <h2>¿Dónde recibes tu pedido?</h2>
@@ -189,17 +199,16 @@ export function CartCheckout({
                 Apellidos *
                 <input name="lastName" autoComplete="family-name" required maxLength={80} />
               </label>
-              <label>
-                Celular *
-                <input
-                  name="phone"
-                  type="tel"
-                  autoComplete="tel"
-                  inputMode="tel"
-                  placeholder="300 123 4567"
-                  required
-                />
-              </label>
+              <div className="span-two checkout-whatsapp-fields">
+                <label>Número de WhatsApp *
+                  <input name="phone" type="tel" inputMode="numeric" autoComplete="tel-national" placeholder="3001234567" required pattern="3[0-9]{9}" value={phone} onChange={e => setPhone(cleanWhatsAppInput(e.target.value))} aria-describedby="whatsapp-number-help" title="Escribe un celular colombiano de 10 dígitos que empiece por 3." />
+                </label>
+                <small id="whatsapp-number-help">Escribe tu número de WhatsApp válido de 10 dígitos, sin espacios ni prefijo 57.</small>
+                <label className={mismatch ? "whatsapp-confirmation has-error" : "whatsapp-confirmation"}>Confirma tu número *
+                  <input ref={confirmationRef} name="phoneConfirmation" type="tel" inputMode="numeric" autoComplete="off" placeholder="Repite tu número de WhatsApp" required pattern="3[0-9]{9}" value={phoneConfirmation} onChange={e => setPhoneConfirmation(cleanWhatsAppInput(e.target.value))} aria-invalid={mismatch || undefined} aria-describedby={mismatch ? "whatsapp-confirmation-error whatsapp-number-help" : "whatsapp-number-help"} title="Repite el mismo número de WhatsApp de 10 dígitos." />
+                  {mismatch && <span id="whatsapp-confirmation-error" role="alert">No coincide</span>}
+                </label>
+              </div>
               <label>
                 Correo electrónico
                 <input

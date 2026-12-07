@@ -9,7 +9,7 @@ import { checkout, quote } from "../src/lib/checkout";
 import { db } from "../src/lib/db";
 
 const valid = () => ({
-  firstName: "Ana María", lastName: "De la Cruz Pérez", phone: "3041234567",
+  firstName: "Ana María", lastName: "De la Cruz Pérez", phone: "3041234567", phoneConfirmation: "3041234567",
   email: "ana@example.com", state: "BOGOTÁ, D.C.", city: "BOGOTÁ, D.C.",
   address: "Calle 10 número 20-30", complement: "Barrio Centro, apartamento 201",
   additionalNotes: "Frente al parque",
@@ -210,4 +210,11 @@ test("checkout requires explicit receipt commitment and accepts no delivery date
   assert.equal(checkoutSchema.safeParse(body).success, true);
   assert.equal(checkoutSchema.safeParse({ ...body, receiptCommitment: false }).success, false);
   assert.equal(checkoutSchema.safeParse({ ...body, receiptCommitment: undefined }).success, false);
+});
+
+test("WhatsApp confirmation is required and must match a valid Colombian phone", () => {
+ assert.equal(checkoutSchema.safeParse({ ...valid(), phoneConfirmation: undefined }).success, false);
+ assert.equal(checkoutSchema.safeParse({ ...valid(), phoneConfirmation: "3041234568" }).success, false);
+ assert.equal(checkoutSchema.safeParse({ ...valid(), phone: "1234567890", phoneConfirmation: "1234567890" }).success, false);
+ assert.equal(checkoutSchema.safeParse(valid()).success, true);
 });
