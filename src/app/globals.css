@@ -2660,8 +2660,7 @@ body:has(.product-custom-footer) .site-footer { display:none; }
 .product-page .purchase-card .product-offers > label:not(.pair-offer).selected {
  border-color:#238dff; background:linear-gradient(120deg,#123b65,#10243e); box-shadow:0 0 0 2px #238dff33;
 }
-.product-page .purchase-card .product-offers > label:not(.pair-offer) .offer-badge,
-.product-page .purchase-card .product-offers > label:not(.pair-offer) > input[type=radio]:checked {
+.product-page .purchase-card .product-offers > label:not(.pair-offer) .offer-badge {
  background:linear-gradient(120deg,#1265ce,#238dff); color:#fff; box-shadow:0 2px 8px #238dff33;
 }
 .product-page .purchase-card .product-offers > label:not(.pair-offer) > input[type=radio]:checked::before { color:#fff; }
@@ -2675,3 +2674,17 @@ body:has(.product-custom-footer) .site-footer { display:none; }
 .checkout-whatsapp-fields .has-error { color:#b91c1c; }
 .checkout-whatsapp-fields .has-error input { border:2px solid #ef4444; background:#fff1f2; }
 .checkout-whatsapp-fields .has-error span { color:#b91c1c; font-size:14px; font-weight:700; }
+
+/* Product page only: native radio semantics with a circular selected dot. */
+.product-page .purchase-card .product-offers > label > input[type=radio],
+.product-page .purchase-card .product-offers > label > input[type=radio]:checked {
+ border-radius:50%; background:transparent; box-shadow:none; border:1.5px solid #8b98a5;
+}
+.product-page .purchase-card .product-offers > label > input[type=radio]:checked { border-color:#238dff; }
+.product-page .purchase-card .product-offers > label.pair-offer > input[type=radio]:checked { border-color:#ffb429; }
+.product-page .purchase-card .product-offers > label > input[type=radio]:checked::before {
+ content:""; position:absolute; inset:4px; border-radius:50%; background:#238dff; width:auto; height:auto; transform:none;
+}
+.product-page .purchase-card .product-offers > label.pair-offer > input[type=radio]:checked::before { background:#ffb429; }
+.product-page .product-combo-notice:not(:empty) { padding:12px; margin:12px 0; border:1px solid #238dff; border-radius:10px; background:#e9f5ff; color:#123b65; font-weight:700; }
+.product-page .product-combo-notice:empty { display:none; }

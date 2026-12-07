@@ -9,7 +9,7 @@ import { offerTotal } from "@/lib/product-offers";
 import { directCheckoutUrl } from "@/lib/direct-checkout";
 import { money } from "@/lib/catalog-format";
 import { useRouter } from "next/navigation";
-export function AddToCart({
+function ProductPurchase({
   product,
 }: {
   product: {
@@ -32,9 +32,10 @@ export function AddToCart({
   const router = useRouter();
   const purchaseAction = useRef<HTMLDivElement>(null);
   const purchaseAnimation = useRef<Animation | null>(null);
+  const comboAnimation = useRef<Animation | null>(null);
   useEffect(() => {
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const stop = () => { purchaseAnimation.current?.cancel(); purchaseAnimation.current = null; };
+    const stop = () => { purchaseAnimation.current?.cancel(); purchaseAnimation.current = null; comboAnimation.current?.cancel(); };
     const changed = () => { if (motion.matches) stop(); };
     motion.addEventListener("change", changed);
     return () => { stop(); motion.removeEventListener("change", changed); };
@@ -74,14 +75,28 @@ export function AddToCart({
     return () => observer.disconnect();
   }, []);
   const [variantId, setVariantId] = useState("");
-  const [quantity, setQuantity] = useState(1);
+  const [quantity, setQuantity] = useState<number | null>(null);
   const [message, setMessage] = useState("");
   const v = product.variants.find((v) => v.id === variantId);
   const stock = v?.stock ?? product.stock;
   const price = v?.price ?? product.price;
   const previousPrice = !v && (product.previousPrice ?? 0) > price ? product.previousPrice! : 0;
-  const selectedTotal = offerTotal(price, quantity, product);
+  const selectedTotal = offerTotal(price, quantity ?? 1, product);
   function add() {
+    if (quantity === null) {
+      setMessage("Selecciona un combo para continuar con tu compra.");
+      const target = combos.current;
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      target?.scrollIntoView({ behavior: reduced ? "instant" : "smooth", block: "center" });
+      target?.focus({ preventScroll: true });
+      comboAnimation.current?.cancel();
+      if (target && !reduced) comboAnimation.current = target.animate([
+        { boxShadow: "0 0 0 0 #238dff00" },
+        { boxShadow: "0 0 0 5px #238dff66", offset: .45 },
+        { boxShadow: "0 0 0 0 #238dff00" },
+      ], { duration: 1000, easing: "ease-out" });
+      return;
+    }
     if (!Number.isInteger(quantity) || quantity < 1 || price <= 0 || stock < quantity || (!product.hasColors && product.variants.length && !v)) return;
     router.push(directCheckoutUrl(product.id, quantity, variantId));
   }
@@ -94,8 +109,9 @@ export function AddToCart({
       }}><span>COMPRAR!</span></button>
       <CheckoutTimer floatingEnabled={false} />
       <div className="product-unit-price" aria-live="polite"><strong>{money(selectedTotal)}</strong><span><Banknote size={17} /> Paga al recibir</span></div>
-      <p className="purchase-selection">{quantity} {quantity === 1 ? "unidad" : "unidades"} · {money(selectedTotal / quantity)} c/u{v ? ` · ${v.name}` : ""}</p>
-      <fieldset ref={combos} tabIndex={-1} className="product-offers"><legend>ELIGE TU OPCIÓN</legend>
+      <p className="purchase-selection">{quantity === null ? "Elige tu combo para continuar" : `${quantity} ${quantity === 1 ? "unidad" : "unidades"} · ${money(selectedTotal / quantity)} c/u`}{v ? ` · ${v.name}` : ""}</p>
+      <p id={`combo-notice-${product.id}`} className="product-combo-notice" role="status">{message}</p>
+      <fieldset ref={combos} tabIndex={-1} aria-describedby={`combo-notice-${product.id}`} className="product-offers"><legend>ELIGE TU OPCIÓN</legend>
         {[1, 2, 3].map((count) => {
           const total = offerTotal(price, count, product);
           const comparison = (previousPrice || price) * count;
@@ -108,12 +124,12 @@ export function AddToCart({
         </label>;})}
       </fieldset>
       <div className="purchase-quantity-after-combos" style={{ marginTop: 20, marginBottom: 16 }}>
-      <label className="purchase-custom-quantity">Cantidad<input type="number" aria-label="Cantidad" value={quantity} min={1} max={Math.min(stock, 20)} onChange={(e) => {setQuantity(Math.max(1, Math.min(20, Math.trunc(Number(e.target.value)) || 1))); setMessage("");}} /></label>
+      <label className="purchase-custom-quantity">Cantidad<input type="number" aria-label="Cantidad" value={quantity ?? ""} placeholder="Elige una cantidad" min={1} max={Math.min(stock, 20)} onChange={(e) => {setQuantity(e.target.value === "" ? null : Math.max(1, Math.min(20, Math.trunc(Number(e.target.value)) || 1))); setMessage("");}} /></label>
       {(product.combo2Price || product.combo3Price) && <p className="combo-quantity-note">Los combos aplican a 2 o 3 unidades. Si hay colores disponibles, podrás elegir uno para cada unidad en el formulario.</p>}
       </div>
       {!product.hasColors && product.variants.length > 0 && (
         <fieldset className="product-variants"><legend>VARIANTE <span>— {v?.name || "Elige tu opción"}</span></legend>
-          {product.variants.map((variant) => <button type="button" key={variant.id} aria-pressed={variantId === variant.id} disabled={variant.stock < 1} onClick={() => { setVariantId(variant.id); setQuantity(1); setMessage(""); }}>{variant.name}{variant.stock < 1 ? " · Agotado" : ""}</button>)}
+          {product.variants.map((variant) => <button type="button" key={variant.id} aria-pressed={variantId === variant.id} disabled={variant.stock < 1} onClick={() => { setVariantId(variant.id); setQuantity(null); setMessage(""); }}>{variant.name}{variant.stock < 1 ? " · Agotado" : ""}</button>)}
         </fieldset>
       )}
       <div className="purchase-delivery-note free-shipping-banner"><Truck size={28} /><span><strong>¡ENVÍO GRATIS!</strong><strong>¡PAGO CONTRAENTREGA!</strong><small>A toda Colombia · Pagas al recibir</small></span></div>
@@ -121,7 +137,7 @@ export function AddToCart({
         <button
           className="button"
           onClick={add}
-          disabled={price <= 0 || stock < quantity || Boolean(!product.hasColors && product.variants.length && !v)}
+          disabled={price <= 0 || stock < (quantity ?? 1) || (quantity !== null && Boolean(!product.hasColors && product.variants.length && !v))}
         >
           <ShoppingBag size={18} />{" "}
           <span>{stock < 1 ? "Agotado" : "COMPRAR AHORA"}<small>{product.demo ? "Prueba el formulario" : "Pago contraentrega · Envío gratis"}</small></span>
@@ -138,7 +154,11 @@ export function AddToCart({
       <p className="shipping-note">
         <Check size={15} /> Revisa tu selección en el siguiente paso
       </p>
-      <p role="status">{message}</p>
     </div>
   );
+}
+
+// Remount selection state when navigating to a different product.
+export function AddToCart(props: Parameters<typeof ProductPurchase>[0]) {
+  return <ProductPurchase key={props.product.id} {...props} />;
 }
