@@ -31,12 +31,38 @@ export function AddToCart({
 }) {
   const router = useRouter();
   const purchaseAction = useRef<HTMLDivElement>(null);
+  const purchaseAnimation = useRef<Animation | null>(null);
+  useEffect(() => {
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const stop = () => { purchaseAnimation.current?.cancel(); purchaseAnimation.current = null; };
+    const changed = () => { if (motion.matches) stop(); };
+    motion.addEventListener("change", changed);
+    return () => { stop(); motion.removeEventListener("change", changed); };
+  }, []);
   function highlightPurchase() {
     const target = purchaseAction.current;
     if (!target) return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     target.scrollIntoView({ behavior: reduced ? "instant" : "smooth", block: "center" });
-    if (!reduced) target.animate([{ boxShadow: "0 0 0 0 #ff990000" }, { boxShadow: "0 0 28px 8px #ff990088" }, { boxShadow: "0 0 0 0 #ff990000" }], { duration: 1000 });
+    purchaseAnimation.current?.cancel();
+    purchaseAnimation.current = null;
+    const button = target.querySelector<HTMLButtonElement>("button");
+    if (reduced || !button || button.disabled) return;
+    const jump = button.animate([
+      { transform: "translateY(0) rotate(0deg)", offset: 0 },
+      { transform: "translateY(-8px) rotate(0deg)", offset: .25 },
+      { transform: "translateY(0) rotate(-2deg)", offset: .45 },
+      { transform: "translateY(-2px) rotate(2deg)", offset: .6 },
+      { transform: "translateY(0) rotate(-1deg)", offset: .78 },
+      { transform: "translateY(0) rotate(0deg)", offset: 1 },
+    ], { duration: 700, delay: 350, easing: "ease-in-out" });
+    purchaseAnimation.current = jump;
+    jump.onfinish = () => {
+      if (purchaseAnimation.current !== jump || button.disabled || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      purchaseAnimation.current = button.animate([
+        { transform: "scale(1)" }, { transform: "scale(1.025)" }, { transform: "scale(1)" },
+      ], { duration: 2200, iterations: Infinity, easing: "ease-in-out" });
+    };
   }
   const combos = useRef<HTMLFieldSetElement>(null);
   const [showBuyJump, setShowBuyJump] = useState(false);
