@@ -1,3 +1,4 @@
+import { sendOrderConfirmationEmail } from "./email";
 import { productColors } from "./product-colors";
 import { randomBytes } from "node:crypto";
 import { Prisma } from "@prisma/client";
@@ -224,5 +225,15 @@ export async function checkout(input: z.infer<typeof checkoutSchema>) {
     throw e;
   }
   try { await notifyOrder(order.id); } catch { /* The durable outbox remains pending; never fail an already committed purchase. */ }
+  // Email failures never undo an order or interfere with its Telegram notification.
+  try {
+    await sendOrderConfirmationEmail({
+      orderId: order.id, number: order.number, email: input.email,
+      name: input.firstName + " " + input.lastName, total: Number(order.total), shipping: Number(order.shipping),
+      address: input.address, complement: input.complement, city: input.city, state: input.state,
+      notes: input.additionalNotes, isTest,
+      items: q.lines.map(line => ({ name: line.product.name + (line.unitColors?.[0] ? " · " + line.unitColors[0] : line.variant ? " · " + line.variant.name : ""), quantity: line.quantity, total: line.effectiveTotal })),
+    });
+  } catch { console.warn("[email] ORDER_CONFIRMATION_FAILED", { orderId: order.id }); }
   return order;
 }
