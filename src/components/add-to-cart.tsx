@@ -24,6 +24,7 @@ function ProductPurchase({
     combo3Price?: number | null;
     pairBestSeller?: boolean;
     reviews?: ProductPageContent["reviews"];
+    singleOffer?: boolean;
     comboNames?: string[];
     stock: number;
     variants: { id: string; name: string; price: number; stock: number }[];
@@ -112,7 +113,7 @@ function ProductPurchase({
       <p className="purchase-selection">{quantity === null ? "Elige tu combo para continuar" : `${quantity} ${quantity === 1 ? "unidad" : "unidades"} · ${money(selectedTotal / quantity)} c/u`}{v ? ` · ${v.name}` : ""}</p>
       <p id={`combo-notice-${product.id}`} className="product-combo-notice" role="status">{message}</p>
       <fieldset ref={combos} tabIndex={-1} aria-describedby={`combo-notice-${product.id}`} className="product-offers"><legend>ELIGE TU OPCIÓN</legend>
-        {[1, 2, 3].map((count) => {
+        {(product.singleOffer ? [1] : [1, 2, 3]).map((count) => {
           const total = offerTotal(price, count, product);
           const comparison = (previousPrice || price) * count;
           const savings = Math.max(0, Math.round((comparison - total) * 100) / 100);
@@ -123,10 +124,10 @@ function ProductPurchase({
           {count === 2 ? <span className="offer-badge pair-popular-badge"><Flame size={17} /> {product.pairBestSeller ? "EL MÁS COMPRADO" : "COMBO DESTACADO"}</span> : quantity === count && <span className="offer-badge"><Check size={12} /> SELECCIONADO</span>}
         </label>;})}
       </fieldset>
-      <div className="purchase-quantity-after-combos" style={{ marginTop: 20, marginBottom: 16 }}>
+      {!product.singleOffer && <div className="purchase-quantity-after-combos" style={{ marginTop: 20, marginBottom: 16 }}>
       <label className="purchase-custom-quantity">Cantidad<input type="number" aria-label="Cantidad" value={quantity ?? ""} placeholder="Elige una cantidad" min={1} max={Math.min(stock, 20)} onChange={(e) => {setQuantity(e.target.value === "" ? null : Math.max(1, Math.min(20, Math.trunc(Number(e.target.value)) || 1))); setMessage("");}} /></label>
       {(product.combo2Price || product.combo3Price) && <p className="combo-quantity-note">Los combos aplican a 2 o 3 unidades. Si hay colores disponibles, podrás elegir uno para cada unidad en el formulario.</p>}
-      </div>
+      </div>}
       {!product.hasColors && product.variants.length > 0 && (
         <fieldset className="product-variants"><legend>VARIANTE <span>— {v?.name || "Elige tu opción"}</span></legend>
           {product.variants.map((variant) => <button type="button" key={variant.id} aria-pressed={variantId === variant.id} disabled={variant.stock < 1} onClick={() => { setVariantId(variant.id); setQuantity(null); setMessage(""); }}>{variant.name}{variant.stock < 1 ? " · Agotado" : ""}</button>)}

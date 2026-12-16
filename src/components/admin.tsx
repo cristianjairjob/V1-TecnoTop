@@ -552,7 +552,8 @@ export function Admin() {
                       value={edit.previousPrice}
                       onChange={(v) => update("previousPrice", v)}
                     />
-{[1,2,3].map((count,index)=><Field key={count} label={`Nombre del combo de ${count} unidades`} value={(edit.pageContent as ProductPageContent).comboNames[index]} onChange={v=>{const content=edit.pageContent as ProductPageContent; const names=[...content.comboNames]; names[index]=String(v); update("pageContent",{...content,comboNames:names});}} />)}
+<Field label="Solo una opción de compra (1 paquete)" type="checkbox" value={Boolean((edit.pageContent as ProductPageContent).singleOffer)} onChange={v=>update("pageContent",{...(edit.pageContent as ProductPageContent),singleOffer:Boolean(v)})}/>
+{((edit.pageContent as ProductPageContent).singleOffer?[1]:[1,2,3]).map((count,index)=><Field key={count} label={`Nombre del combo de ${count} unidades`} value={(edit.pageContent as ProductPageContent).comboNames[index]} onChange={v=>{const content=edit.pageContent as ProductPageContent; const names=[...content.comboNames]; names[index]=String(v); update("pageContent",{...content,comboNames:names});}} />)}
 <Field label="Combo pareja: total por 2 unidades COP" type="number" value={edit.combo2Price} onChange={(v) => update("combo2Price", v)} />
 <Field label="Combo familiar: total por 3 unidades COP" type="number" value={edit.combo3Price} onChange={(v) => update("combo3Price", v)} />
 <Field label="Combo pareja: es el más comprado (dato verificado)" type="checkbox" value={edit.pairBestSeller} onChange={(v) => update("pairBestSeller", v)} />

@@ -23,6 +23,7 @@ export async function quote(items: z.infer<typeof cartSchema>, code = "") {
   const lines = items.map((i) => {
     const p = products.find((p) => p.id === i.productId);
     if (!p) throw new AppError(409, "Un producto ya no está disponible.");
+    if (p.pageContent && typeof p.pageContent === "object" && "singleOffer" in p.pageContent && p.pageContent.singleOffer === true && (i.quantity !== 1 || items.filter(item => item.productId === i.productId).length !== 1)) throw new AppError(400, "Este producto solo permite un paquete por pedido.");
     const v = i.variantId
       ? p.variants.find((v) => v.id === i.variantId && v.active)
       : undefined;

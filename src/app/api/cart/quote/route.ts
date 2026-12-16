@@ -1,3 +1,4 @@
+import { productPageContent } from "@/lib/product-page-content";
 import { productColors } from "@/lib/product-colors";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -35,7 +36,8 @@ export async function POST(req: Request) {
         colors: productColors(l.product.colorOptions).map(({name,hex})=>({name,hex})),
         displayStock: l.product.displayStock ?? 0,
         pairBestSeller: l.product.pairBestSeller,
-        offers: [1, 2, 3].map((quantity) => ({ quantity, total: offerTotal(l.unitPrice, quantity, l.product), available: (l.variant?.stock ?? l.product.stock) >= quantity })),
+        singleName: productPageContent(l.product.pageContent).singleOffer ? productPageContent(l.product.pageContent).comboNames[0] : undefined,
+        offers: (productPageContent(l.product.pageContent).singleOffer ? [1] : [1, 2, 3]).map((quantity) => ({ quantity, total: offerTotal(l.unitPrice, quantity, l.product), available: (l.variant?.stock ?? l.product.stock) >= quantity })),
       })),
     });
   } catch (e) {

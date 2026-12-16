@@ -21,7 +21,7 @@ import { checkoutSchema } from "@/lib/validation";
 import { departments, citiesForDepartment } from "@/lib/colombia-locations";
 import { directCheckoutUrl } from "@/lib/direct-checkout";
 type Quote = {
-  lines: { displayStock: number; productId: string; variantId?: string; quantity: number; lineTotal: number; effectiveTotal: number; pairBestSeller: boolean; colors: { name: string; hex: string }[]; offers: { quantity: number; total: number; available: boolean }[] }[];
+  lines: { singleName?: string; displayStock: number; productId: string; variantId?: string; quantity: number; lineTotal: number; effectiveTotal: number; pairBestSeller: boolean; colors: { name: string; hex: string }[]; offers: { quantity: number; total: number; available: boolean }[] }[];
   baseSubtotal: number;
   savings: number;
   subtotal: number;
@@ -277,7 +277,7 @@ export function CartCheckout({
                       type="number"
                       min={1}
                       max={20}
-                      value={i.quantity}
+                      readOnly={Boolean(quote?.lines.find(l=>l.productId===i.productId)?.singleName)} value={i.quantity}
                       onChange={(e) =>
                         setItems(
                           items.map((x, n) =>
@@ -319,7 +319,7 @@ export function CartCheckout({
             {line && <fieldset className="checkout-offers"><legend>Elige tu promoción</legend>
               {line.offers.map((offer) => <label key={offer.quantity} className={`${item.quantity === offer.quantity ? "selected" : ""} ${offer.quantity === 2 ? "pair" : ""}`}>
                 <input type="radio" name={`checkout-offer-${item.productId}-${item.variantId || "base"}`} checked={item.quantity === offer.quantity} disabled={!offer.available || busy} onChange={() => setItems(items.map((current, n) => n === index ? { ...current, quantity: offer.quantity, unitColors: Array.from({length:offer.quantity},(_,i)=>current.unitColors?.[i]??"") } : current))} />
-                <span><strong>{offer.quantity === 1 ? "Individual · 1 unidad" : offer.quantity === 2 ? "Combo pareja · 2 unidades" : "Combo familiar · 3 unidades"}</strong><small>ENVÍO GRATIS · PAGO CONTRAENTREGA</small>{offer.quantity === 2 && line.pairBestSeller && <em>🔥 EL MÁS COMPRADO</em>}</span>
+                <span><strong>{line.singleName || (offer.quantity === 1 ? "Individual · 1 unidad" : offer.quantity === 2 ? "Combo pareja · 2 unidades" : "Combo familiar · 3 unidades")}</strong><small>ENVÍO GRATIS · PAGO CONTRAENTREGA</small>{offer.quantity === 2 && line.pairBestSeller && <em>🔥 EL MÁS COMPRADO</em>}</span>
                 <b>{money(offer.total)}</b>
               </label>)}
             </fieldset>}

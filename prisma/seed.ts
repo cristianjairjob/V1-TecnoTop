@@ -1,3 +1,4 @@
+import { seedCombo } from "./seed-combo";
 import { db } from "../src/lib/db";
 import {
   initialCategories,
@@ -5,6 +6,7 @@ import {
   defaultSections,
 } from "../src/lib/catalog-defaults";
 async function seed() {
+  await seedCombo();
   for (const [position, c] of initialCategories.entries()) {
     const category = await db.category.upsert({
       where: { slug: c.slug },
