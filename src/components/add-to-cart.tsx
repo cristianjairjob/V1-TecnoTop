@@ -24,6 +24,7 @@ function ProductPurchase({
     combo3Price?: number | null;
     pairBestSeller?: boolean;
     reviews?: ProductPageContent["reviews"];
+    combos?: ProductPageContent['combos'];
     singleOffer?: boolean;
     comboNames?: string[];
     stock: number;
@@ -82,7 +83,7 @@ function ProductPurchase({
   const stock = v?.stock ?? product.stock;
   const price = v?.price ?? product.price;
   const previousPrice = !v && (product.previousPrice ?? 0) > price ? product.previousPrice! : 0;
-  const selectedTotal = offerTotal(price, quantity ?? 1, product);
+  const selectedTotal = offerTotal(price, quantity ?? product.combos?.[0]?.quantity ?? 1, product);
   function add() {
     if (quantity === null) {
       setMessage("Selecciona un combo para continuar con tu compra.");
@@ -113,18 +114,18 @@ function ProductPurchase({
       <p className="purchase-selection">{quantity === null ? "Elige tu combo para continuar" : `${quantity} ${quantity === 1 ? "unidad" : "unidades"} · ${money(selectedTotal / quantity)} c/u`}{v ? ` · ${v.name}` : ""}</p>
       <p id={`combo-notice-${product.id}`} className="product-combo-notice" role="status">{message}</p>
       <fieldset ref={combos} tabIndex={-1} aria-describedby={`combo-notice-${product.id}`} className="product-offers"><legend>ELIGE TU OPCIÓN</legend>
-        {(product.singleOffer ? [1] : [1, 2, 3]).map((count) => {
+        {(product.combos?.map(c=>c.quantity) ?? (product.singleOffer ? [1] : [1, 2, 3])).map((count) => {
           const total = offerTotal(price, count, product);
           const comparison = (previousPrice || price) * count;
           const savings = Math.max(0, Math.round((comparison - total) * 100) / 100);
           return <label key={count} className={`${quantity === count ? "selected" : ""} ${count === 2 ? "pair-offer" : ""}`}>
           <input type="radio" name={`quantity-${product.id}`} checked={quantity === count} disabled={stock < count} onChange={() => {setQuantity(count); setMessage(""); highlightPurchase();}} />
-          <span className="offer-description"><strong>{product.comboNames?.[count-1] || ["Individual","Combo pareja","Combo familiar"][count-1]} · {count} {count===1?"unidad":"unidades"}</strong><small><span className="offer-free-shipping"><Truck size={13} /> ENVÍO GRATIS · PAGO CONTRAENTREGA</span>{savings > 0 && <em>Ahorras {money(savings)}</em>}</small></span>
+          <span className="offer-description"><strong>{product.combos?.find(c=>c.quantity===count)?.name || product.comboNames?.[count-1] || ["Individual","Combo pareja","Combo familiar"][count-1]} · {count} {count===1?"unidad":"unidades"}</strong><small><span className="offer-free-shipping"><Truck size={13} /> ENVÍO GRATIS · PAGO CONTRAENTREGA</span>{savings > 0 && <em>Ahorras {money(savings)}</em>}</small></span>
           <span className="offer-price"><b>{money(total)}</b>{count > 1 && <small>{money(total / count)} c/u</small>}{savings > 0 && <del>{money(comparison)}</del>}</span>
           {count === 2 ? <span className="offer-badge pair-popular-badge"><Flame size={17} /> {product.pairBestSeller ? "EL MÁS COMPRADO" : "COMBO DESTACADO"}</span> : quantity === count && <span className="offer-badge"><Check size={12} /> SELECCIONADO</span>}
         </label>;})}
       </fieldset>
-      {!product.singleOffer && <div className="purchase-quantity-after-combos" style={{ marginTop: 20, marginBottom: 16 }}>
+      {!product.combos && !product.singleOffer && <div className="purchase-quantity-after-combos" style={{ marginTop: 20, marginBottom: 16 }}>
       <label className="purchase-custom-quantity">Cantidad<input type="number" aria-label="Cantidad" value={quantity ?? ""} placeholder="Elige una cantidad" min={1} max={Math.min(stock, 20)} onChange={(e) => {setQuantity(e.target.value === "" ? null : Math.max(1, Math.min(20, Math.trunc(Number(e.target.value)) || 1))); setMessage("");}} /></label>
       {(product.combo2Price || product.combo3Price) && <p className="combo-quantity-note">Los combos aplican a 2 o 3 unidades. Si hay colores disponibles, podrás elegir uno para cada unidad en el formulario.</p>}
       </div>}

@@ -1,4 +1,4 @@
-import { productPageContent } from "@/lib/product-page-content";
+import { configuredCombos } from "@/lib/combos";
 import { productColors } from "@/lib/product-colors";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -36,8 +36,8 @@ export async function POST(req: Request) {
         colors: productColors(l.product.colorOptions).map(({name,hex})=>({name,hex})),
         displayStock: l.product.displayStock ?? 0,
         pairBestSeller: l.product.pairBestSeller,
-        singleName: productPageContent(l.product.pageContent).singleOffer ? productPageContent(l.product.pageContent).comboNames[0] : undefined,
-        offers: (productPageContent(l.product.pageContent).singleOffer ? [1] : [1, 2, 3]).map((quantity) => ({ quantity, total: offerTotal(l.unitPrice, quantity, l.product), available: (l.variant?.stock ?? l.product.stock) >= quantity })),
+        fixedOptions: Boolean(configuredCombos(l.product)),
+        offers: (configuredCombos(l.product)?.map(c=>c.quantity) ?? [1, 2, 3]).map((quantity) => ({ quantity, name: configuredCombos(l.product)?.find(c=>c.quantity===quantity)?.name, total: offerTotal(l.unitPrice, quantity, l.product), available: (l.variant?.stock ?? l.product.stock) >= quantity })),
       })),
     });
   } catch (e) {

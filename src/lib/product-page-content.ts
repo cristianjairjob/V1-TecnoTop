@@ -1,3 +1,4 @@
+import { comboList } from "./combos";
 import { z } from "zod";
 const short = z.string().max(200);
 const text = z.string().max(2500);
@@ -6,6 +7,7 @@ const image = z.union([z.literal(""), z.url().refine(s=>s.startsWith("https://")
 const heading = { visible: z.boolean(), eyebrow: short, title: short };
 export const sectionKeys = ["technical", "comparison", "purchase", "footer"] as const;
 export const pageContentSchema = z.object({
+  combos: comboList.optional(),
   singleOffer: z.boolean().optional(),
   visualReviews: z.array(z.object({author:z.string().trim().min(1).max(100),country:z.string().max(80),text:z.string().trim().min(1).max(2500),rating:z.number().int().min(1).max(5),image,photo:image,photoY:z.number().min(0).max(100).optional(),visible:z.boolean()})).max(50).default([]),
   visualReviewsTitle: short.default("Más de 1.000 colombianos ya los tienen"),

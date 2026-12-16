@@ -1,9 +1,11 @@
+import { configuredCombos, type Combo } from "./combos";
 import { z } from "zod";
 
 export const comboPriceSchema = z.number().finite().positive().max(999999999).multipleOf(0.01).nullable().optional();
-type Offers = { combo2Price?: unknown; combo3Price?: unknown };
+type Offers = { pageContent?: unknown; combos?: Combo[]; combo2Price?: unknown; combo3Price?: unknown };
 export function offerTotal(unitPrice: number, quantity: number, offers: Offers) {
-  const configured = quantity === 2 ? offers.combo2Price : quantity === 3 ? offers.combo3Price : null;
+  const rows = configuredCombos(offers);
+  const configured = rows ? rows.find(c=>c.quantity===quantity)?.price : quantity === 2 ? offers.combo2Price : quantity === 3 ? offers.combo3Price : null;
   const amount = configured == null ? 0 : Number(configured);
   return Math.round((Number.isFinite(amount) && amount > 0 ? amount : unitPrice * quantity) * 100) / 100;
 }

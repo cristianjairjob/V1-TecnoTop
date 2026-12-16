@@ -1,3 +1,4 @@
+import { allowsQuantity, configuredCombos } from "./combos";
 import { sendOrderConfirmationEmail } from "./email";
 import { productColors } from "./product-colors";
 import { randomBytes } from "node:crypto";
@@ -24,6 +25,7 @@ export async function quote(items: z.infer<typeof cartSchema>, code = "") {
     const p = products.find((p) => p.id === i.productId);
     if (!p) throw new AppError(409, "Un producto ya no está disponible.");
     if (p.pageContent && typeof p.pageContent === "object" && "singleOffer" in p.pageContent && p.pageContent.singleOffer === true && (i.quantity !== 1 || items.filter(item => item.productId === i.productId).length !== 1)) throw new AppError(400, "Este producto solo permite un paquete por pedido.");
+    if (!allowsQuantity(p,i.quantity)) throw new AppError(400,"Elige una opción de compra disponible.");
     const v = i.variantId
       ? p.variants.find((v) => v.id === i.variantId && v.active)
       : undefined;
@@ -146,7 +148,7 @@ export async function checkout(input: z.infer<typeof checkoutSchema>) {
               );
           }
           if (JSON.stringify(p.colorOptions) !== JSON.stringify(l.product.colorOptions)) throw new AppError(409,"Los colores cambiaron. Actualiza tu pedido.");
-          if (offerTotal(l.originUnitSubtotal/l.originQuantity, l.originQuantity, p) !== l.originTotal)
+          if (!allowsQuantity(p,l.originQuantity) || offerTotal(l.originUnitSubtotal/l.originQuantity, l.originQuantity, p) !== l.originTotal)
             throw new AppError(409, "El precio del combo cambió. Actualiza tu pedido.");
           if (l.variantId) {
             const totalStock = await tx.product.updateMany({ where: { id: l.productId, stock: { gte: l.quantity } }, data: { stock: { decrement: l.quantity } } });
@@ -198,7 +200,7 @@ export async function checkout(input: z.infer<typeof checkoutSchema>) {
                 supplierPrice:
                   l.variant?.supplierPrice ?? l.product.supplierPrice,
                 supplierId: l.product.supplierId,
-                snapshot: { variant: l.variant?.name ?? "", colors: l.unitColors ?? [], offer: l.originQuantity === 2 ? "Combo pareja · 2 unidades" : l.originQuantity === 3 ? "Combo familiar · 3 unidades" : "Individual", originalQuantity: l.originQuantity, comboTotal: l.originTotal },
+                snapshot: { variant: l.variant?.name ?? "", colors: l.unitColors ?? [], offer: configuredCombos(l.product)?.find(c=>c.quantity===l.originQuantity)?.name ?? (l.originQuantity === 2 ? "Combo pareja · 2 unidades" : l.originQuantity === 3 ? "Combo familiar · 3 unidades" : "Individual"), originalQuantity: l.originQuantity, comboTotal: l.originTotal },
               }))),
             },
             events: {
